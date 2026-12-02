@@ -1,162 +1,70 @@
 ---
 name: devops-cloud
-description: Use when deploying, provisioning or operating infrastructure: AWS and Azure resources, containers and Kubernetes, CI/CD delivery, observability, incidents and runbooks, environments and secrets. Triggers: terraform, deploy, k8s, alert, rollback.
+description: "Provision, deploy and operate infrastructure safely: Terraform/OpenTofu and other IaC, AWS and Azure resources, IAM and identity, networking, containers and Kubernetes, CI/CD pipelines, observability, alerting, incident response and cloud cost. Use for any task that plans, changes, deploys, debugs or reviews infrastructure, pipelines, clusters or production operations. Not for application code (engineering-craft) or authorized attack testing of cloud environments (security-operations)."
 ---
 
 # devops-cloud
 
-## use when
+Infrastructure mistakes are expensive because they are fast, wide and sometimes irreversible: the wrong account, a plan that quietly replaces a database, a secret in a log, a rollback that loses data. Read freely, change deliberately, and prove the result by probing the running system, not by trusting a green pipeline.
 
-- AWS resource, IAM, cost -> references/aws.md
-- Azure resource, identity, networking -> references/azure.md
-- container, image, kubernetes -> references/kubernetes.md
-- pipeline, release, environment -> references/cicd.md
-- metrics, logs, traces, alerts, incident -> references/observability.md
+## route
 
-not for: application code (engineering-craft), cloud attack surface under authorization (security-operations)
+- AWS resources, IAM, networking, Terraform shape, cost -> references/aws.md
+- Azure resources, identity, networking, cost -> references/azure.md
+- containers, images, Kubernetes workloads, rollouts -> references/kubernetes.md
+- pipelines, environments, release, supply chain -> references/cicd.md
+- metrics, logs, traces, alerts, incidents, postmortems -> references/observability.md
+- tested guard tools (Terraform plan reviewer, Kubernetes manifest checker) and a run on real inputs -> references/worked-example.md
+- how to test this skill itself -> evals/README.md
 
-## rules
+## rules that matter
 
-- Conflict order: data safety, then availability, then speed; a rollback that loses data is not a rollback.
-- Read the plan before apply; production needs a request naming the environment, and every deploy carries a rollback command exercised once in staging.
-- State lives remote and locked: a local state file is a data-loss path.
-- Secrets from a store at runtime, file mode 0600; never in an image, a repo or a pipeline log.
-- Retry once, at one layer; the SDK already retries transient failures.
-- Pin the provider and SDK version; stable over preview unless a preview feature is the reason.
-- A green pipeline is not a working service: probe it, and label every unmeasured number an estimate.
+1. **Priority: data safety, then availability, then speed.** A rollback that loses data is not a rollback.
+2. **Know exactly where you are before any command.** Wrong account, cluster, subscription or workspace is the classic outage. Run the identity check first and state the result: `aws sts get-caller-identity`, `kubectl config current-context`, `az account show`, `gcloud config list`, `terraform workspace show`. Production needs a request that names the environment.
+3. **Read-only is free; changes are earned.** Inspecting state needs no ceremony. Anything that creates, replaces, deletes, scales to zero, rotates or applies needs a reviewed plan or diff, and for production an explicit go-ahead. Prefer to produce the plan and hand off the apply for production unless told otherwise.
+4. **Apply exactly what was reviewed.** `terraform plan -out=tf.plan` then `terraform apply tf.plan`; `kubectl diff` before `apply`; `what-if` before an ARM or Bicep deployment. List every resource that is replaced rather than updated; a replacement of a stateful resource (database, volume, bucket with data) stops the run for approval.
+5. **Every deploy has a rehearsed way back.** A rollback command written in the PR (previous image digest, previous state version, migration reversibility), exercised once in a lower environment. Mitigate first, diagnose second.
+6. **State is remote, locked, versioned and sensitive.** Local state files are a data-loss path; state may contain secrets, so restrict access to it.
+7. **Secrets come from a store at runtime.** Never in an image layer, repo, pipeline log, plan output or chat. If one leaks: rotate first, purge second.
+8. **Immutable, pinned, promoted.** Build once, promote the same artifact through environments, reference images by digest, pin providers, actions and base images. `latest` and floating tags are not versions.
+9. **Least privilege by identity, not by key.** Workload and CI identities (roles, managed identity, OIDC federation) instead of long-lived access keys. `*` on `*` and subscription-wide Owner are findings.
+10. **A green pipeline is not a working service.** Probe the running thing (health endpoint, one real request, error rate over a window) and record the output. Label numbers you did not measure as estimates.
+11. **One source of truth per resource.** A resource managed by IaC and also edited in the console drifts and is overwritten at the next apply. Fix drift in code.
+12. **Retry once, at one layer.** SDKs already retry transient errors; stacked retries multiply load.
 
-## change
+## working loop for a change
 
-1. Locate: the module or manifest, the plan diff and every environment that shares it.
-2. Propose the change with its blast radius, and the alternative you rejected.
-3. Predict before applying: resources replaced, downtime, probe signal, cost delta.
-4. Back up the current state version and manifest in context, pinned to `git rev-parse HEAD`.
-5. Apply one concern per edit; a version bump and a network rule are two changes.
-6. Verify: `terraform plan` reviewed, then the deploy to the smallest environment, then the probe.
-7. Regress: every environment sharing the module, the alert on it and the rollback path.
-8. Compare the plan against the prediction; a replacement you did not list stops the apply.
-9. Report resources changed, probe output and rollback command, then take the next item.
-
-## deploy
-
-1. Read the diff: `terraform plan -out=tf.plan`, `kubectl diff -f k8s/`.
-2. List every resource that is replaced, not updated. A replacement on stateful data stops the run.
-3. Confirm the rollback: previous image digest, previous state version, migration reversibility.
+1. State the target (account, region, environment) and verify it.
+2. Read the current state and the diff of what will change; list replacements, deletions and anything touching identity or networking.
+3. Predict: blast radius, downtime, cost delta, which probe will tell you it worked.
 4. Apply to the smallest environment first.
-5. Probe: health endpoint, one real request, error rate for 5 minutes.
-6. Record: image digest, config version, actor, timestamp.
-
-## kubernetes
-
-```yaml
-spec:
-  replicas: 3
-  strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
-  containers:
-    - name: api
-      image: registry/api@sha256:9f2c...        # digest, never :latest
-      resources: { requests: {cpu: 250m, memory: 512Mi}, limits: {memory: 512Mi} }
-      readinessProbe: { httpGet: {path: /healthz, port: 8080}, periodSeconds: 5, failureThreshold: 3 }
-      livenessProbe:  { httpGet: {path: /livez, port: 8080}, periodSeconds: 30, failureThreshold: 3 }
-```
-
-- Readiness gates traffic; liveness restarts the pod. Pointing liveness at a dependency restarts every pod when the database blips.
-- A memory limit without a request gets a Burstable pod and an eviction under pressure. Set both.
-- `kubectl rollout undo deploy/api` is the rollback; `kubectl rollout status` proves it finished.
-- A pod stuck in `CrashLoopBackOff` is an application exit, not a node problem: `kubectl logs --previous`.
-- `OOMKilled` in `kubectl describe pod` means the limit, not the node, killed it.
-
-## pipeline
-
-```yaml
-jobs:
-  test:
-    steps:
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test -- --coverage
-  deploy:
-    needs: test
-    environment: production          # required reviewer gate
-    steps:
-      - run: ./deploy.sh --digest ${{ steps.build.outputs.digest }}
-```
-
-- `--frozen-lockfile` in CI. A lockfile drift that installs fine locally fails the build on purpose.
-- Cache by lockfile hash. A cache keyed on the branch grows forever and hides dependency drift.
-- Build once, promote the same artifact through environments. Rebuilding per environment makes the test meaningless.
-- A deploy job needs the test job, a reviewer gate, and the digest it deploys printed in the log.
-
-## incident
-
-1. Declare: SEV1 is customer-facing outage or data loss, SEV2 is degraded with a workaround, SEV3 is internal.
-2. First five minutes: stop the bleeding (roll back, flag off, scale), then investigate. Diagnosis before mitigation doubles the outage.
-3. One incident commander, one comms owner. Everyone else stays off the channel.
-4. Update every 30 minutes, even with no news: impact, action, next update time.
-5. Timeline in UTC as you go: time, action, actor, result. Memory reconstructs it wrong.
-6. Postmortem within 48 hours: cause, detection gap, action items with owners and dates.
-
-## sdk errors
-
-| status | meaning | action |
-| --- | --- | --- |
-| 400 | shape | fix the request, do not retry |
-| 401 | credential | refresh, check expiry, do not retry blind |
-| 403 | authorization or policy | check the role and the resource policy |
-| 404 | missing resource | verify the id and the region |
-| 409 | conflict or state | read the current state, then decide |
-| 429 | throttle | honor `Retry-After`, capped backoff |
-| 5xx | provider fault | retry twice, then fail loudly |
-
-A .NET client raises `RequestFailedException`, a Python client a `ClientAuthenticationError` or `HttpResponseError`. Catch the typed error and read the status, never the message text.
+5. Probe and record: health, a real request, error rate and latency over a window.
+6. Report: resources changed, probe output, rollback command, what was not verified.
 
 ## decide
 
-| condition | action |
+| situation | do |
 | --- | --- |
-| plan replaces a stateful resource | stop, get approval |
-| migration not reversible | snapshot first |
-| no health endpoint | add one before the next deploy |
-| alert without a runbook | write the runbook or delete the alert |
-| p95 over budget after deploy | roll back, then diagnose |
-| secret in a pipeline log | rotate, purge the log |
-| cost jump over 20% week over week | attribute before optimizing |
-| SEV1 with an unknown cause | roll back first, diagnose after |
+| plan replaces a stateful resource | stop; get approval; snapshot first |
+| migration is not reversible | snapshot or backup first; say so |
+| no health endpoint or readiness probe | add one before the next deploy |
+| alert with no runbook or owner | write the runbook or delete the alert |
+| latency or errors over budget after a deploy | roll back, then diagnose |
+| secret appears in a log or output | treat as compromised; rotate, then purge |
+| cost jumped | attribute by service, tag and usage type before optimizing |
+| SEV1, cause unknown | roll back or shed load first |
+| credentials requested in chat | refuse; point to the secret store |
+| incident in progress | stabilize only; no refactors or cleanups |
+| a destructive command is wanted on a target not named | ask which environment |
 
-## numbers
+## provider SDK errors
 
-| item | value |
-| --- | --- |
-| rollout | maxUnavailable 0, maxSurge 1 |
-| readiness probe | 5s period, 3 failures |
-| liveness probe | 30s period, never on a dependency |
-| page threshold | 5xx rate over 2% for 10 min |
-| backup | RTO 1h, RPO 15 min, restore tested |
-| state | remote, locked, versioned |
-| IAM key age | 90 days maximum |
+Catch the typed error and read the status, never the message text. 400 means fix the request. 401 means refresh credentials, check expiry. 403 means role or resource policy. 404 means check the id and region. 409 means read the current state. 429 means honor `Retry-After` with capped backoff. 5xx means retry a small bounded number of times, then fail loudly. List calls return a page, so paginate; long operations return pollers or ids, so wait with a deadline or hand off to a queue.
 
-## check
+## done means
 
-- [ ] plan reviewed, replacements listed
-- [ ] remote state locked, versioning on
-- [ ] image pinned by digest, not `latest`
-- [ ] limits and requests set for every container
-- [ ] rollback command written in the PR
-- [ ] post-deploy probe recorded with its output
-
-## stop
-
-| condition | action |
-| --- | --- |
-| production target not named | ask which environment |
-| destructive change without a backup | refuse until a snapshot exists |
-| credentials requested in chat | refuse, use the secret store |
-| incident in progress | stabilize first, no refactors |
-
-## emit
-
-- resources changed, with the plan summary
-- probe output and error rate window
-- rollback command
-- what was not verified
+- the target was verified, and the plan or diff was read with replacements listed
+- the deployment is probed with recorded output and an error-rate window
+- the rollback command is written and was rehearsed or is clearly marked untested
+- no secret in logs, state outputs or artifacts; state is remote and locked
+- report states what was not verified

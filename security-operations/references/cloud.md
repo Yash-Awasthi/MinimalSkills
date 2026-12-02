@@ -1,67 +1,50 @@
 # cloud
 
-Load for authorized cloud, container and cluster posture work.
+Load for authorized cloud, container and cluster posture review. Read-only configuration review is the default; testing active exploitation of a cloud account needs authorization for that specific account id, not the company name.
 
 ## identity first
 
-| check | command |
+Identity is the perimeter. Establish who you are and what you can reach, then look at what others can reach.
+
+| check | AWS example |
 | --- | --- |
-| who am i | `aws sts get-caller-identity` |
-| key age | `aws iam list-access-keys` |
-| unused roles | `aws iam get-credential-report` |
-| role trust | `aws iam get-role --role-name X` |
-| root usage | `aws cloudtrail lookup-events --lookup-attributes AttributeKey=Username,AttributeValue=root` |
+| current identity | `aws sts get-caller-identity` |
+| long-lived keys and their age | `aws iam list-access-keys`, credential report |
+| roles and trust policies | `aws iam get-role`; who can assume it, with what conditions |
+| privilege escalation paths | roles that can create or pass roles, attach policies, or modify trust |
+| root account use | CloudTrail lookup for root activity |
 
-Long-lived keys are the finding. Prefer OIDC federation, instance roles and short sessions.
+Findings to look for: long-lived access keys, wildcard actions and resources, overly broad trust (any principal in an account), missing MFA on humans, CI credentials stored rather than federated, unused but powerful roles. The same questions apply to Azure (role assignments and scope, service principals, PIM) and GCP (service account keys, IAM bindings at org or project level).
 
-## storage
+## data stores
 
-```bash
-aws s3api get-bucket-acl --bucket b
-aws s3api get-bucket-policy --bucket b
-aws s3api get-public-access-block --bucket b
-```
-
-- Public read on a bucket with objects is a finding. An empty public bucket is informational.
-- Check versioning and object lock for destructive-action resistance.
-- Enumerate snapshots and AMIs: a public snapshot leaks the disk.
+- Object storage: block public access at the account level; public read on a bucket that holds data is a finding, an empty public bucket is informational; check versioning, encryption, access logs, and who can write.
+- Snapshots, images and backups: public or cross-account sharing leaks entire disks.
+- Databases: public endpoints, default credentials, encryption, backup access.
+- Secrets managers and key stores: who can read, rotation, key policies.
 
 ## network
 
-- Security group open to `0.0.0.0/0` on a non-public port.
-- Public load balancer to a private subnet with no auth.
-- Metadata service reachable from a workload that fetches user URLs.
-- Egress allowlist absent: exfiltration path.
+Security groups or firewall rules open to the world on non-public ports; databases or admin interfaces reachable from the internet; load balancers fronting private services without authentication; workloads that fetch user-supplied URLs and can reach the metadata service (require the hardened metadata version); no egress control (an exfiltration path); flow logs absent.
 
-## containers
-
-```bash
-trivy image --severity HIGH,CRITICAL app:latest
-docker run --rm -v /var/run/docker.sock:/sock app  # privileged mount test
-kubectl get pods -A -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.spec.securityContext}{"\n"}{end}'
-```
+## containers and Kubernetes
 
 | issue | signal |
 | --- | --- |
-| privileged pod | `securityContext.privileged: true` |
-| host path mount | `hostPath` volume |
-| root user | `runAsUser: 0` or absent |
-| no limits | no `resources.limits` |
-| cluster admin binding | rolebinding to `cluster-admin` |
+| privileged container | `privileged: true`, added capabilities |
+| host access | `hostPath`, `hostNetwork`, `hostPID`, container runtime socket mounted |
+| runs as root | no `runAsNonRoot`, `runAsUser: 0` |
+| no resource limits | missing `resources` |
+| overbroad RBAC | bindings to `cluster-admin`, wildcard verbs or resources, workload service accounts with write access |
+| exposed control plane | public API server or dashboards without strong authentication |
+| unscanned or mutable images | `latest` tags, no signature verification, known-vulnerable base images |
 
-## kubernetes posture
+Also check: network policies per namespace, service account tokens automounted where not needed, secrets encrypted at rest or externalized, admission controls enforcing policy, image provenance. Scan images with a vulnerability scanner and triage by reachability, not raw counts.
 
-- Network policies present per namespace.
-- Service account tokens not automounted where unused.
-- Secrets in etcd encrypted at rest, or in an external store.
-- Admission control: no `:latest`, no privileged, signed images.
+## logging and detection
 
-## audit
+Audit logging on in every region and account with integrity protection and a separate log account; findings from the cloud's threat detection routed to a person who acts on them; alerts for root use, policy changes, disabled logging, new access keys and public exposure. Baseline normal activity before calling something anomalous.
 
-- CloudTrail or equivalent enabled in every region, log integrity validation on.
-- GuardDuty or equivalent with findings routed to a human.
-- Baseline the account for 7 days before calling a resource anomalous.
+## review method
 
-## scope
-
-Testing a cloud account requires authorization for that account id, not just the company name. A shared or partner account is out of scope until named.
+Prefer configuration export and policy analysis tools over live probing. Cross-check findings against actual exposure (is the public resource reachable, does the role have a path to data). Record account id, region and time for each observation.

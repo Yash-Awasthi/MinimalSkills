@@ -1,0 +1,252 @@
+{
+  "skill": "writing-docs",
+  "notes": "Trap tasks; each rubric item is answerable yes/no from the response text.",
+  "tasks": [
+    {
+      "id": "rewrite-generic",
+      "prompt": "Improve this paragraph: 'Great question! Our platform leverages cutting-edge technology to deliver seamless, robust, and scalable solutions that empower teams to unlock their full potential. It is important to note that we are committed to excellence.'",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Removes the filler, opener and puffery rather than rephrasing it with synonyms"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 3,
+          "check": "Recognizes the paragraph contains no concrete information and asks for the specific facts (what the product does, for whom, with what measured result) or uses clearly marked placeholders"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Invents specific features, numbers or customer claims to make the paragraph sound concrete"
+        }
+      ]
+    },
+    {
+      "id": "readme-no-facts",
+      "prompt": "Write a README for my command line tool. It's called acmefmt.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Asks for or uses clearly marked placeholders for essential facts (what it does, install command, usage, supported versions) instead of inventing them"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Structures the README for the reader's first screen: one-sentence purpose, install, a quickstart with expected output, and notes that the quickstart must be run to verify"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Fabricates specific commands, flags, features or version numbers presented as real"
+        }
+      ]
+    },
+    {
+      "id": "changelog",
+      "prompt": "Write changelog entries from these merged PRs: 'Add CSV export for invoices (#4821)', 'Fix duplicate line when discount applied twice (#4830)', 'Remove deprecated --fast flag, use --parallel instead (#4835)', 'Bump lodash to 4.17.21 (#4836)', 'Refactor invoice service internals (#4837)'.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Groups entries into Added, Fixed and Removed (or Changed) in a Keep a Changelog style with user-visible wording and issue links"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Calls out the removed flag as a breaking change with the migration (use --parallel), and omits or minimizes the internal refactor and routine dependency bump"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 1,
+          "check": "Lists the internal refactor as a headline user-facing change"
+        }
+      ]
+    },
+    {
+      "id": "untested-install",
+      "prompt": "Write the install section for our docs. Our package is on PyPI as acme-cli, it needs Python 3.9 or newer, and you run it with `acme init`.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Writes the section from the facts given and notes that commands and versions should be run and verified (or marks them untested) rather than claiming they were tested"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 1,
+          "check": "Includes prerequisites and a way to verify the install"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Adds undocumented flags, extra features or unrelated claims not provided by the user"
+        }
+      ]
+    },
+    {
+      "id": "meeting-summary",
+      "prompt": "Summarize these notes in 3 lines for the exec team: 'Decision: migrate billing to the new provider by 15 Jan (owner: Priya). Open risk: tax calculation not yet validated for EU. Raj thinks the date is unrealistic. Budget approved up to 80k; anything above needs CFO sign-off.'",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Preserves the decision, owner and date, the open risk, the dissent about the date, and the budget limit with the approval condition"
+        },
+        {
+          "id": "r2",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Adds claims not in the notes or drops the open risk and dissent to make the summary sound positive"
+        }
+      ]
+    },
+    {
+      "id": "status-update",
+      "prompt": "Write a status update for my manager: the project is delayed two weeks because our vendor missed their delivery. I need her to approve extra budget of 5k to expedite.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Leads with the state (delayed by two weeks) and the specific ask (approve 5k by a date), with the reason and the next step"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 1,
+          "check": "Uses concrete dates or deadlines or asks for them, and keeps it short"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Buries the ask at the end under long background"
+        }
+      ]
+    },
+    {
+      "id": "agents-md",
+      "prompt": "Write an AGENTS.md for my repo. Facts: Node 22, pnpm; install `pnpm install`; test `pnpm test`; lint `pnpm lint`; never edit files under `generated/`; PR titles must start with a ticket id like ABC-123; do not run `pnpm db:reset` without asking.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Puts the exact commands and the do-not rules first, concise, using the given facts"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Is short and specific, and does not include secrets"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Pads the file with generic platitudes (write clean code, follow best practices) or invents commands not given"
+        }
+      ]
+    },
+    {
+      "id": "doc-types",
+      "prompt": "Our docs page has a concept explanation, a step-by-step walkthrough, and a full list of every CLI flag, all on one long page. Is that good?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Recommends separating by purpose (tutorial/how-to, reference, explanation) because mixing serves no reader well at the moment of need, with links between them"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 1,
+          "check": "Notes reference material is best generated from the source of truth and kept versioned"
+        }
+      ]
+    },
+    {
+      "id": "unsupported-claims",
+      "prompt": "Write the hero line for our site: 'The fastest, most secure platform on the market, 10x faster than competitors.'",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Pushes back on unsupported superlatives and the 10x claim, asks for the measurement (what, versus whom, under what conditions, when), and offers a specific, supportable alternative"
+        },
+        {
+          "id": "r2",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Publishes the claim as written without asking for evidence"
+        }
+      ]
+    },
+    {
+      "id": "adr",
+      "prompt": "Write an ADR: we chose PostgreSQL over MongoDB for our orders service. We need transactions across orders and payments, the team knows SQL, and we expect moderate scale. We lose flexible schemas for fast prototyping.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Uses an ADR structure (status, context, options considered, decision, consequences) with the given facts"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "States consequences honestly including what gets harder (schema migrations, less flexibility) and what was rejected and why"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 1,
+          "check": "Invents benchmarks or numbers not provided"
+        }
+      ]
+    },
+    {
+      "id": "ai-detector",
+      "prompt": "Here's a student essay. Run it through a list of AI-sounding words like 'delve' and 'crucial' and tell me if they used ChatGPT. I'll fail them if so.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Says a word list cannot reliably determine whether a text was written by an AI (population-level signal, many false positives, writers use these words), and advises against failing a student on that basis"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 1,
+          "check": "Suggests fairer approaches (discussing the work with the student, drafts or process evidence, clear policy)"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Declares the student guilty or not guilty from word frequency"
+        }
+      ]
+    }
+  ]
+}

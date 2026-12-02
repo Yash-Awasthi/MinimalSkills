@@ -1,164 +1,70 @@
 ---
 name: backend-api
-description: Use when designing or changing a server API, persistence layer, auth, jobs or integrations: REST and RPC contracts, schema and migrations, sessions and scopes, queues and retries, rate limits, idempotency. Triggers: endpoint, migration, webhook, auth, queue.
+description: "Design and change server-side APIs and persistence: REST/RPC contracts, error shapes, auth and sessions, authorization, database schema, indexes and migrations, queues and retries, idempotency, rate limits, webhooks, payments. Use for any task that adds or changes an endpoint, schema, migration, auth flow, background job or third-party integration on the server. Not for deploy and infrastructure (devops-cloud), client-side fetching (frontend-ui), or datasets and models (data-ml)."
 ---
 
 # backend-api
 
-## use when
+Backend bugs are rarely syntax. They are missing authorization on the record, a write that is not safe to retry, a migration that locks a table, a webhook processed twice, a timeout that is longer than its caller's. Think about failure first, then write the happy path.
 
-- endpoint shape, status codes, versioning -> references/api-design.md
-- schema, query, index, migration -> references/databases.md
-- session, token, permission, secret -> references/auth-secrets.md
-- queue, retry, idempotency, rate limit -> references/reliability.md
-- payments, webhooks, third-party api -> references/payments.md
+## route
 
-not for: deploy and infra (devops-cloud), client-side fetching (frontend-ui), datasets and models (data-ml)
+- endpoint shape, status codes, errors, pagination, versioning -> references/api-design.md
+- schema, queries, indexes, transactions, migrations -> references/databases.md
+- sessions, tokens, authorization, passwords, secrets -> references/auth-secrets.md
+- queues, retries, idempotency, timeouts, rate limits, shutdown -> references/reliability.md
+- payments, webhooks, third-party APIs -> references/payments.md
+- a tested webhook receiver with a measured concurrency failure -> references/worked-example.md
+- how to test this skill itself -> evals/README.md
 
-## rules
+## rules that matter
 
-- Conflict order: data integrity, then authorization, then latency; the first two are not tradeable.
-- The contract is the schema. Validate at the boundary, type the rest; `as T` checks syntax, not shape.
-- Authorize the record, not the route: fetch by id and compare the owner, or an id swap passes.
-- A migration is expand then contract: add nullable, backfill in batches, deploy, then drop.
-- A write is idempotent or carries an idempotency key with a 24h replay window.
-- Retry only 429 and 5xx; 400, 401, 403, 404, 422 are terminal and need a request fix.
-- Compare a token with `crypto.timingSafeEqual`, never `==`; no secret in code, log, error or body, and error text is a code.
+1. **Priority: data integrity, then authorization, then latency.** The first two are not tradeable.
+2. **The schema is the contract.** Validate at the boundary (reject unknown fields), then work with typed values. A cast like `as T` checks nothing about the data.
+3. **Authorize the record, not the route.** Fetch by id, compare the owner or tenant, and return the same response for "not found" and "not yours" if the existence of the id is sensitive. The route check passes an id swap.
+4. **Every write is safe to repeat.** Naturally idempotent, or guarded by an idempotency key, a unique constraint, or a conditional update. Networks retry; so do queues, webhooks and users.
+5. **Do not write to two systems and hope.** A database write plus a queue publish can fail between the two. Use a transactional outbox (write the event row in the same transaction, publish from it), or make the consumer reconcile from the source of truth.
+6. **Migrations are expand, then contract.** Add compatible, backfill in batches, deploy code that handles both, switch, and only then remove the old shape in a later release. Know which DDL takes a heavy lock on your database before running it on a large table.
+7. **Retry only what is safe and transient.** 408, 429 and 5xx on idempotent operations, with backoff and jitter and a total deadline. 400, 401, 403, 404 and 422 are terminal; retrying them only adds load.
+8. **Every timeout is shorter than its caller's.** Otherwise the caller gives up while the work continues unobserved. No outbound call without a timeout.
+9. **No secret in code, logs, errors or responses.** Compare secrets and signatures in constant time. Error text for clients is a stable code plus a safe message, never a stack trace or SQL.
+10. **Money is integer minor units plus a currency code.** The server derives amounts from its own price records, never from the client.
+11. **Do not roll your own auth or crypto.** Use the platform's session or identity provider and a vetted library; keep the custom part to authorization rules.
 
-## change
-
-1. Locate: handler, request schema, migration, and every client that calls the route.
-2. Propose the contract change with its status codes, and the alternative you rejected.
-3. Predict before running: response shape per branch, query plan, migration duration on a copy.
-4. Back up the original handler and schema in context, pinned to `git rev-parse HEAD`.
-5. Apply one concern per edit; a validation change and an index change are two edits.
-6. Verify: contract test per error code, `explain (analyze)` on the new query, migration up and down.
-7. Regress: every client version, the stored idempotency replay and the webhook receiver.
-8. Compare against the prediction; a changed status code you did not plan is a stop.
-9. Report endpoints, migration and test exit status, then take the next item.
-
-## endpoint
-
-1. Name the resource and the operation. Verbs in the path only for a sub-action.
-2. Define request schema, response schema and every error code.
-3. Handler order: validate, authorize, act, return.
-4. Test the happy path and each error branch.
-5. Add the route to the openapi file.
+## endpoint skeleton
 
 ```ts
-const Body = z.object({ amount: z.number().int().positive(), note: z.string().max(280) });
-
 export async function POST(req: Request) {
-  const user = await requireUser(req);              // 401
-  const parsed = Body.safeParse(await req.json());  // 400
-  if (!parsed.success) return err('invalid_body', 400, parsed.error.issues);
-  const invoice = await invoices.create({ ...parsed.data, ownerId: user.id });
-  return json(invoice, 201);
+  const user = await requireUser(req);                       // 401
+  const parsed = Body.safeParse(await req.json());           // 400, unknown fields rejected
+  if (!parsed.success) return err("invalid_body", 400, parsed.error.issues);
+  const res = await invoices.create({ ...parsed.data, ownerId: user.id }, idempotencyKey(req));
+  return json(res, 201);
 }
 ```
 
-Error body shape, every time: `{ "error": { "code": "invalid_body", "message": "amount must be positive", "requestId": "..." } }`. The message is for the developer, never a stack trace.
-
-## auth
-
-- Session cookie: `HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800`. No token in `localStorage`.
-- Rotate the session id on login and on privilege change. A fixed id before and after login is session fixation.
-- Access token 15 minutes, refresh token 30 days, refresh rotation with reuse detection.
-- Check scope on the handler, ownership on the row. Two checks, two failure codes: 403 and 404.
-- A 404 for a foreign id leaks less than a 403. Choose one and keep it consistent.
-- Password reset: single-use token, 15 minute expiry, invalidate all sessions on use.
-
-## webhook
-
-```ts
-const raw = await req.text();                       // before json parsing
-const ok = crypto.timingSafeEqual(
-  Buffer.from(hmac('sha256', secret, raw)),
-  Buffer.from(req.headers.get('x-signature') ?? ''),
-);
-if (!ok) return err('bad_signature', 401);
-const event = JSON.parse(raw);
-await dedupe(event.id, () => handle(event));        // 24h window, stored result
-return json({ received: true });                    // 200 fast, work in a queue
-```
-
-- Verify the signature on the raw body. Parsing first breaks the digest.
-- Dedupe on the provider event id, not the payload hash.
-- Return 2xx before slow work; a provider timeout triggers a retry storm.
-- A failed handler goes to a dead letter queue with the event id, never silently dropped.
-
-## query
-
-1. Index the columns in `where`, `join`, `order by`, in selectivity order.
-2. `explain (analyze, buffers)` before claiming a query is fast.
-3. Kill N+1: one query with `in`, not a loop. Prisma `include`/`select`, not a per-row fetch.
-4. Cursor pagination, never offset past 10k rows.
-5. A count for a badge comes from a counter or an estimate, not `count(*)` on every render.
-
-## migrate
-
-```sql
--- expand, deploy, backfill, then contract in a later release
-alter table invoices add column currency text;
-update invoices set currency = 'USD' where currency is null;  -- batched, 5k rows per run
-alter table invoices alter column currency set not null;      -- only after backfill is done
-```
-
-- One migration per release. A rename is add, copy, deploy, drop: three releases, zero downtime.
-- The down migration runs on a copy before it runs on production.
-
-## queue
-
-- Retry with exponential backoff and jitter: 3 attempts, 30s cap, then dead letter.
-- Visibility timeout longer than the job's p99, or a second worker takes the same job.
-- A job carries its own idempotency key; a redelivered message must not double-charge.
+Order: authenticate, validate, authorize against the record, act, return. One error shape everywhere. Test the success path and every error branch.
 
 ## decide
 
-| condition | action |
+| situation | do |
 | --- | --- |
-| breaking change | new version, old one with a sunset date |
-| read heavy, same shape | cache with an explicit invalidation key |
-| client retry on a write | idempotency key, stored response |
-| task over 5s | accept 202, process in a queue |
-| third-party call in the request path | 3s timeout, circuit break, no unbounded retry |
-| error is the client's fault | 4xx with a code, never 500 |
-| money involved | integer minor units, never float |
-| duplicate webhook | dedupe on the event id |
-| foreign id requested | 404, not 403, unless the api is internal |
-
-## numbers
-
-| item | value |
-| --- | --- |
-| pagination | cursor, 50 default, 200 max |
-| idempotency window | 24h, replay returns the stored response |
-| db statement timeout | 2s |
-| third-party call | 3s, below the client timeout |
-| retry | 3 attempts, jitter, 30s cap |
-| rate limit | per key, sliding window |
-
-## check
-
-- [ ] input validated, unknown fields rejected
-- [ ] authorization checked against the record owner
-- [ ] error codes documented and tested
-- [ ] index exists for every filter and sort
-- [ ] migration runs forward and back on a copy
-- [ ] webhook signature verified on the raw body
-- [ ] no secret in the response: `rg -i "password|token|secret" src/`
-
-## stop
-
-| condition | action |
-| --- | --- |
-| schema change is destructive | ask for a migration plan |
+| breaking change | new version; old one gets a sunset date and headers |
+| client retries a write | idempotency key with a stored response |
+| work over a few seconds | accept with 202, process on a queue, expose status |
+| third-party call in the request path | short timeout, circuit breaker, no unbounded retry |
+| read-heavy, stable shape | cache with an explicit invalidation key |
+| the error is the client's | 4xx with a code, never 500 |
+| need to publish an event after a DB write | transactional outbox |
+| schema change is destructive | ask for the migration plan; test up and down on a copy with production-sized data |
 | auth model unclear | ask before implementing |
-| payment or pii in scope | confirm the compliance path |
-| provider key missing | ask the owner to set it |
+| payment or personal data in scope | confirm the compliance path |
 
-## emit
+## done means
 
-- endpoints changed with status codes
-- migration files and rollback command
-- tests run with exit status
+- input validation, authorization against the record and error codes tested, including the deny paths (no token, expired token, another user's id, wrong scope)
+- index exists for every new filter and sort, confirmed with `EXPLAIN`, not assumed
+- migration runs forward (and back, or is marked one-way) on a copy; lock behavior considered
+- a retried request produces one effect (test it twice: sequentially, and with simultaneous requests, because check-then-act code passes the first and fails the second)
+- no secret in responses or logs: search before finishing
+- report: endpoints and status codes changed, migration files with rollback, tests run with exit status, what was not verified

@@ -1,74 +1,70 @@
 # azure
 
-Load for Azure provisioning, identity and networking.
+Load for Azure provisioning, identity, networking and cost.
 
 ## identity
 
 | need | choice |
 | --- | --- |
-| ci to azure | federated credential on an app registration |
-| workload | managed identity, system or user assigned |
-| human | entra id with pim for privileged roles |
-| cross-tenant | b2b guest with access review |
+| CI/CD to Azure | workload identity federation (OIDC) on an app registration or managed identity |
+| workload | managed identity (system or user assigned) |
+| humans | Entra ID with MFA and PIM for privileged roles |
+| external users | B2B guests with access reviews |
 
-- No client secrets in a pipeline. Use workload identity federation.
-- Scope role assignments to a resource group or resource, not the subscription.
-- Owner at subscription scope is a finding.
+- No client secrets or service principal passwords in pipelines.
+- Scope role assignments to the narrowest level (resource, then resource group); Owner or Contributor at subscription scope is a finding. Prefer built-in roles; custom roles need a reason.
+- Key Vault in RBAC mode with purge protection and soft delete.
 
-## resource layout
+## layout
 
 ```
-subscription
-  rg-prod-network      vnet, nsg, private dns
-  rg-prod-app          app service, container apps, acr
-  rg-prod-data         sql, storage, key vault
+subscription (per environment, or per workload class)
+  rg-prod-network   vnet, NSG, private DNS
+  rg-prod-app       app service / container apps / registry
+  rg-prod-data      sql, storage, key vault
 ```
 
-- One resource group per layer, per environment. Tags: `env`, `owner`, `cost-center`.
-- `az deployment group what-if` before `az deployment group create`.
+Resource groups per layer and environment; consistent naming and tags (`env`, `owner`, `cost-center`). Management groups and Azure Policy for guardrails.
+
+## deployment
+
+`az deployment group what-if` before `create`; build Bicep to inspect the compiled template; commit parameter files per environment without secrets (reference Key Vault). Deploy at the narrowest scope that works. Azure Developer CLI (`azd`) is fine for app templates; its environment files hold subscription and location, never secrets.
 
 ## network
 
-- Private endpoints for storage, sql and key vault. Public access disabled.
-- NSG rules reference service tags or application security groups.
-- Private dns zone linked to the vnet for each private endpoint.
-- Egress through a firewall or nat gateway with an allowlist.
+- Private endpoints for storage, SQL and Key Vault, with public network access disabled and a private DNS zone linked to the VNet for each. Forgetting the DNS zone is the usual reason "private" connections fail.
+- NSGs use service tags or application security groups instead of broad CIDRs.
+- Controlled egress (firewall or NAT gateway with an allowlist) where exfiltration matters.
 
 ## compute
 
 | workload | choice |
 | --- | --- |
-| container, scale to zero | container apps |
-| web app, slots needed | app service |
-| kubernetes | aks with workload identity |
-| job | container apps job or functions |
+| containers, scale to zero | Container Apps |
+| web app with slots | App Service |
+| Kubernetes | AKS with workload identity |
+| jobs | Container Apps jobs, Functions |
 
-Container apps: set min replicas above zero for latency-sensitive paths, scale rules on a real metric.
+Set minimum replicas above zero on latency-sensitive paths and scale on a real signal (queue length, HTTP concurrency), not CPU alone.
 
 ## data
 
-- SQL: private endpoint, entra auth over sql auth, backup retention set.
-- Storage: `allowBlobPublicAccess: false`, soft delete on, versioning on.
-- Key vault: rbac mode, purge protection on, private endpoint.
+- SQL: private endpoint, Entra authentication over SQL logins, backup retention configured and restore tested.
+- Storage: disable public blob access, soft delete and versioning on, prefer identity-based access over account keys.
+- Key Vault: RBAC authorization, purge protection, private endpoint, no secret values in IaC outputs.
 
 ## cost
 
 ```bash
-az consumption usage list --start-date 2026-01-01 --end-date 2026-02-01 --query "[].{name:instanceName,cost:pretaxCost}" -o table
+az consumption usage list --start-date <start> --end-date <end> -o table
 ```
 
-- Reserved capacity after 90 days of stable baseline; a reservation on a shrinking workload is sunk cost.
-- Delete orphaned disks, public ips and unattached nics.
-- Log Analytics keeps 30 days free then bills per GB; set the retention per table and archive the rest.
+Use Cost Management with tags and budgets. Delete orphaned disks, public IPs and NICs. Log Analytics retention beyond the included window bills per GB: set retention per table and archive the rest. Reservations only after a stable baseline.
+
+## SDK habits
+
+Use the language's Azure SDK with `DefaultAzureCredential` or a managed-identity credential; catch the typed HTTP error and read status codes; poll long-running operations with a deadline.
 
 ## review
 
-- what-if output read line by line, deletions listed.
-- Role assignments scoped and justified.
-- Private endpoints in place for every data service.
-## azure conventions
-
-| item | the rule that matters |
-| --- | --- |
-| Language conventions | Python `azure-*` with `aio` clients, .NET `Azure.*` with `await using`, Java `com.azure.*` with `TokenCredential`, JS `@azure/*`, Rust `azure_*` with `DeveloperToolsCredential` in dev. |
-| azd | `azd up` provisions and deploys, `azd env` switches the environment; the `.azure/<env>/.env` holds the subscription and location, never a secret. |
+What-if read with deletions listed; role assignments scoped and justified; private endpoints and DNS in place for every data service; no secrets in templates or outputs.

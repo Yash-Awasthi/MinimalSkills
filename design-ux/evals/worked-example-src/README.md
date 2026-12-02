@@ -1,0 +1,1 @@
+Run: python3 design_gate.py tokens_specific.json ; python3 /path/to/frontend-ui/scripts/page_audit.py specific.html --dark. Fonts (Bitter, DM Sans, DejaVu Sans Mono) were installed locally in the sandbox; the pages carry fallbacks. Freightbook is a fictional product.

@@ -1,75 +1,78 @@
 # reliability
 
-Load for queues, retries, idempotency, rate limits and failure handling.
+Load for queues, retries, idempotency, timeouts, rate limits and shutdown.
 
-## retry
+## retries
 
-| class | retry |
+| outcome | retry |
 | --- | --- |
-| 408, 429, 5xx | yes, with backoff |
-| 400, 401, 403, 404, 422 | never |
-| timeout | yes, if the operation is idempotent |
-| connection reset before write | yes |
+| 408, 429, 502, 503, 504 | yes, honoring `Retry-After` |
+| other 5xx | maybe, only if the operation is idempotent |
+| 400, 401, 403, 404, 422 | never; fix the request |
+| timeout | only if idempotent (the first attempt may have succeeded) |
+| connection reset before the request was sent | yes |
 
-Backoff: exponential with full jitter, cap at 30s, max 3 attempts, total deadline enforced.
+Exponential backoff with full jitter, a cap, a small attempt count (about 3) and a total deadline. Retry at one layer only; retries at every layer multiply (3 x 3 x 3 = 27 attempts). Retries during an outage amplify it, so pair them with a circuit breaker or a retry budget.
 
 ```ts
-const delay = Math.min(30_000, 200 * 2 ** attempt) * Math.random();
+const delay = Math.random() * Math.min(30_000, 200 * 2 ** attempt);
 ```
 
 ## idempotency
 
-- Key from the client, stored with the response, 24 hour window.
-- Server-side dedupe on the natural key when the client cannot send one.
-- A retried write must produce one effect. Test it: send the same request twice, assert one row.
+- Client-supplied key stored with the response, bounded window, atomic reservation (insert-or-fail on a unique key) so concurrent duplicates do not both run.
+- Server-side dedupe on a natural key (provider event id, `(user_id, day)`) when the client cannot send a key.
+- Test: send the same request twice and assert one row, one charge, one email.
 
-## queues
+## queues and jobs
 
-- At-least-once delivery is the default; key the consumer on `(queue, message_id)` with a unique index, so a redelivery fails the insert instead of double-charging.
-- Visibility timeout longer than the p99 handler time.
-- Dead letter queue with an alarm. A DLQ nobody reads is a silent outage.
-- One message shape, versioned. A schema change is a new queue version.
+- Delivery is at-least-once. Make consumers idempotent: record `(queue, message_id)` or the business key under a unique constraint in the same transaction as the effect.
+- Visibility or ack timeout longer than the p99 handler time, or a second worker takes the same job. Heartbeat or extend for long jobs.
+- Dead-letter queue with an alert and an owner. A DLQ nobody reads is a silent outage. Keep the payload and the error.
+- Version the message schema; consumers tolerate fields they do not know. Deploy consumers before producers when adding fields.
+- Poison messages must not block the queue: bound retries, then dead-letter.
+- Order is not guaranteed unless you partition by key; design for out-of-order delivery (version numbers, last-write-wins by event time, or fetch current state).
+- Monitor queue depth, age of the oldest message and consumer lag, not just handler latency.
 
-## backpressure
+## the outbox pattern
 
-- Bound every queue and pool: set max concurrency and max depth, and reject with 429 past the depth instead of growing memory.
-- Reject with 429 or 503 when saturated, do not queue without limit.
-- Circuit breaker on every third-party call: open after N failures, half-open probe.
+To change state and publish an event reliably: in one transaction, update the business tables and insert an event row into an outbox table. A separate relay reads the outbox, publishes, and marks rows sent (at least once; consumers dedupe). This replaces fragile dual writes.
+
+## backpressure and protection
+
+- Bound every queue, pool and concurrency. Reject with 429 or 503 when saturated instead of growing memory.
+- Circuit breaker on third-party calls: open after repeated failures, half-open probes, fail fast with a fallback or clear error.
+- Bulkheads: separate pools or queues so one slow dependency cannot exhaust shared capacity.
+- Timeouts everywhere; shed load before latency collapses.
 
 ## timeouts
 
-| hop | timeout |
+| hop | starting point |
 | --- | --- |
-| client to api | 10s |
-| api to database | 2s statement, 5s connect |
-| api to third party | 3s, below the client timeout |
+| client to API | 10-30s depending on the operation |
+| API to database | statement timeout of a few seconds; connect timeout shorter |
+| API to third party | shorter than the client timeout |
 | job handler | under the visibility timeout |
 
-Every timeout is smaller than its caller's. Otherwise the caller gives up first and the work continues blind.
+Rule: every timeout is shorter than its caller's. Defaults like "no timeout" in HTTP clients are production incidents waiting.
 
 ## rate limits
 
-- Per key and per route class.
-- Sliding window, stored in redis or the db.
-- Return `X-RateLimit-Remaining` and `Retry-After`.
+Per credential and route class; sliding window or token bucket; store counters in Redis or the database; return `Retry-After` and remaining-budget headers. Protect expensive endpoints more strictly than cheap ones.
+
+## scheduled work
+
+Every cron or scheduled job has an owner, a runtime budget, overlap protection (a lock), a failure alert and a last-success check. A silent job that stopped running is an outage. One write path per entity where possible; extra writers (admin scripts, migrations, jobs) are how state diverges.
 
 ## graceful shutdown
 
-1. Stop accepting new work.
+1. Stop accepting new work (fail readiness).
 2. Drain in-flight requests with a deadline.
-3. Flush the queue consumer, commit offsets.
-4. Close pools.
+3. Finish or hand back queue messages; commit offsets.
+4. Close pools and flush logs.
 
-A process killed without drain loses in-flight work and duplicates the rest.
-## queue index
+A process killed without draining loses in-flight work and duplicates the rest once redelivered.
 
-| tool | the rule that matters |
-| --- | --- |
-| BullMQ | `attempts` with `backoff: { type: 'exponential', delay: 1000 }`; a job id is the idempotency key; `removeOnComplete` or Redis grows forever. |
-| Inngest | Steps are memoized: `step.run` retries alone, a plain await re-runs the whole function on failure. |
-| QStash | HTTP delivery with `Upstash-Retries`; a 2xx is required within the timeout or the message is retried. |
-| DBOS Python | Workflows are durable: `@DBOS.workflow` replays from the last completed step, so steps must be idempotent. |
-| Cron doctor | Every cron has an owner, a runtime budget, a failure alert and a last-success check; a silent cron is an outage. |
-| Performance | Queue depth, age of the oldest message and consumer lag are the three metrics; p95 of the handler hides a growing backlog. |
-| Project state governor | One write path per entity; a second writer (admin script, migration, cron) is how state diverges. |
-| Cross-platform contract propagation | A schema change lands in the API, the client types, the queue payload and the docs in one PR, or the queue deserializes garbage. |
+## observability
+
+Structured logs with a request id propagated across hops; metrics for rate, errors and duration per route (and queue depth); traces across service boundaries. Alert on symptoms users feel (error rate, latency, backlog age), not only on causes. Never log secrets or full payloads containing personal data.

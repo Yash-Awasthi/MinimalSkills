@@ -1,0 +1,13 @@
+scenario: attacker deposits 1 wei, then donates 10,000 tokens straight to the vault, then a victim deposits
+  naive vault            victim deposits 10,000: victim shares                          0  victim loss    +10,000.0000 tokens  attacker profit    +10,000.0000 tokens
+  naive vault            victim deposits 20,000: victim shares                          1  victim loss     +5,000.0000 tokens  attacker profit     +5,000.0000 tokens
+  OpenZeppelin offset 0  victim deposits 10,000: victim shares                          1  victim loss     +3,333.3333 tokens  attacker profit     -3,333.3333 tokens
+  OpenZeppelin offset 0  victim deposits 20,000: victim shares                          3  victim loss     +2,000.0000 tokens  attacker profit     -4,000.0000 tokens
+  OpenZeppelin offset 6  victim deposits 10,000: victim shares                  1,999,999  victim loss         +0.0025 tokens  attacker profit     -4,999.9987 tokens
+  OpenZeppelin offset 6  victim deposits 20,000: victim shares                  3,999,999  victim loss         +0.0017 tokens  attacker profit     -4,999.9992 tokens
+  OpenZeppelin offset 18 victim deposits 10,000: victim shares  1,999,999,999,999,999,999  victim loss              +2500 wei  attacker profit     -5,000.0000 tokens
+  OpenZeppelin offset 18 victim deposits 20,000: victim shares  3,999,999,999,999,999,999  victim loss              +1666 wei  attacker profit     -5,000.0000 tokens
+
+rounding direction: shares minted on deposit rounded UP (wrong) vs DOWN (right), vault where 1 share = 3 assets
+  round up  (wrong): 1000 deposit-1-wei-then-redeem cycles -> attacker net +1000 wei; vault total assets now 2,999,000
+  round down (right): 1000 deposit-1-wei-then-redeem cycles -> attacker net -1000 wei; vault total assets now 3,001,000

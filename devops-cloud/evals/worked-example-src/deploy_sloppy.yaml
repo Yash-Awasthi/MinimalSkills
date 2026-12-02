@@ -1,0 +1,13 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: api}
+spec:
+  replicas: 3
+  template:
+    spec:
+      containers:
+        - name: api
+          image: registry.example.com/api:latest
+          resources: {limits: {memory: 512Mi}}
+          livenessProbe: {httpGet: {path: /ready, port: 8080}, initialDelaySeconds: 60}
+          readinessProbe: {httpGet: {path: /ready, port: 8080}}

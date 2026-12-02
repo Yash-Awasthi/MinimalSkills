@@ -1,0 +1,6 @@
+- [390] horizontal overflow 11px (offenders: )
+- [390,1024] low contrast: a "Get started for free" 4.23:1 (needs 4.5)
+- [390,1024] low contrast: footer "© 2026 Freightbook. All " 2.43:1 (needs 4.5)
+- [390,1024] low contrast: p "Powerful tools to help y" 2.54:1 (needs 4.5)
+generic.html: 4 issue(s) across widths 390,1024
+[exit 1]

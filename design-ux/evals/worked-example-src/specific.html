@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Freightbook: every container, one ledger</title><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--fg:#1b1a17;--bg:#f6f2ea;--muted:#5c564a;--accent:#b4380a;--accent-fg:#fff;--rule:#cfc7b8;--panel:#fffdf8;--ink-border:#857d6c}
+@media (prefers-color-scheme:dark){:root{--fg:#f1ece0;--bg:#171612;--muted:#b3ab99;--accent:#ff8a50;--accent-fg:#171612;--rule:#38352c;--panel:#1e1d18;--ink-border:#8a8272}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "DM Sans",system-ui,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:24px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:start}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--fg);padding-bottom:12px}
+.brand{font:700 20px Bitter,Georgia,serif;letter-spacing:.02em}nav a{color:var(--fg);margin-left:24px;display:inline-block;min-height:44px;line-height:44px}
+h1{font:700 49px/1.08 Bitter,Georgia,serif;margin:48px 0 16px;text-wrap:balance}.lede{font-size:20px;color:var(--muted);margin:0 0 32px;max-width:30ch}
+.cta{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;background:var(--accent);color:var(--accent-fg);font-weight:700;text-decoration:none;border-radius:2px}
+.cta:focus-visible,nav a:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+.note{font-size:14px;color:var(--muted);margin-top:16px;max-width:36ch}
+.ledger{background:var(--panel);border:1px solid var(--ink-border);margin-top:48px}
+.ledger h2{font:700 13px "DM Sans",sans-serif;letter-spacing:.12em;text-transform:uppercase;margin:0;padding:12px 16px;border-bottom:1px solid var(--ink-border)}
+.ledger ul{list-style:none;margin:0;padding:0}
+.row{display:grid;grid-template-columns:7.5rem 1fr 5.75rem 8rem;gap:8px 16px;padding:14px 16px;border-bottom:1px solid var(--rule);align-items:baseline}
+.row:last-child{border-bottom:0}.num{font:500 14px "DejaVu Sans Mono",monospace;font-variant-numeric:tabular-nums}
+.port{color:var(--muted);white-space:nowrap}.port small{display:block;font:500 12px "DejaVu Sans Mono",monospace;letter-spacing:.04em}.clock{font-weight:700;text-align:right}.clock.hot{color:var(--accent)}
+.clock .t{font:500 12px "DM Sans";display:block;color:var(--muted);font-weight:400}
+@media (max-width:760px){.wrap{grid-template-columns:minmax(0,1fr);gap:16px;padding:16px}h1{font-size:31px;margin-top:24px}.ledger{margin-top:24px}
+ .row{grid-template-columns:1fr auto;grid-template-areas:"id clock" "port eta"}.row .num:first-child{grid-area:id}.row .port{grid-area:port}.row .eta{grid-area:eta;text-align:right}.row .clock{grid-area:clock}}
+</style></head><body><div class="wrap">
+<header><span class="brand">Freightbook</span><nav><a href="#ledger">Ledger</a><a href="#pricing">Pricing</a><a href="#login">Sign in</a></nav></header>
+<main><h1>Every container, one ledger.</h1><p class="lede">Know which boxes start costing you demurrage, and when.</p>
+<a class="cta" href="#demo">See your ledger in 10 minutes</a><p class="note">Built for forwarders running 20 to 400 containers a month. Imports from the carrier portals you already log into.</p></main>
+<section class="ledger" id="ledger" aria-label="Sample ledger"><h2>Arriving this week</h2><ul>
+<li class="row"><span class="num">MSKU 482913-7</span><span class="port">Nhava Sheva<small>INNSA</small></span><span class="num eta">Tue 03 Nov</span><span class="clock hot">1 day left<span class="t">free time ends 04 Nov</span></span></li>
+<li class="row"><span class="num">TGHU 771204-2</span><span class="port">Chennai<small>INMAA</small></span><span class="num eta">Wed 04 Nov</span><span class="clock hot">2 days left<span class="t">free time ends 06 Nov</span></span></li>
+<li class="row"><span class="num">CMAU 330918-0</span><span class="port">Mundra<small>INMUN</small></span><span class="num eta">Thu 05 Nov</span><span class="clock">5 days left<span class="t">free time ends 10 Nov</span></span></li>
+<li class="row"><span class="num">HLXU 650227-5</span><span class="port">Nhava Sheva<small>INNSA</small></span><span class="num eta">Fri 06 Nov</span><span class="clock">7 days left<span class="t">free time ends 13 Nov</span></span></li></ul></section>
+</div></body></html>

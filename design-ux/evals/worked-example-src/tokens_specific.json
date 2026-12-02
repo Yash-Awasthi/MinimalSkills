@@ -1,0 +1,74 @@
+{
+ "name": "specific: Freightbook",
+ "pairs": [
+  [
+   "fg",
+   "bg",
+   4.5,
+   "body text"
+  ],
+  [
+   "muted",
+   "bg",
+   4.5,
+   "secondary text"
+  ],
+  [
+   "accent_fg",
+   "accent",
+   4.5,
+   "button label"
+  ],
+  [
+   "accent",
+   "bg",
+   3.0,
+   "accent as UI/graphics"
+  ],
+  [
+   "input_border",
+   "bg",
+   3.0,
+   "form control boundary"
+  ]
+ ],
+ "themes": {
+  "light": {
+   "fg": "#1b1a17",
+   "bg": "#f6f2ea",
+   "muted": "#5c564a",
+   "accent": "#b4380a",
+   "accent_fg": "#ffffff",
+   "input_border": "#857d6c"
+  },
+  "dark": {
+   "fg": "#f1ece0",
+   "bg": "#171612",
+   "muted": "#b3ab99",
+   "accent": "#ff8a50",
+   "accent_fg": "#171612",
+   "input_border": "#8a8272"
+  }
+ },
+ "type_scale": [
+  13,
+  16,
+  20,
+  25,
+  31,
+  39,
+  49,
+  61
+ ],
+ "spacing_base": 4,
+ "spacing": [
+  4,
+  8,
+  12,
+  16,
+  24,
+  32,
+  48,
+  64
+ ]
+}

@@ -1,0 +1,30 @@
+- [390,768,1024] 1 image(s) without alt attribute
+- [390,768,1024] 1 image(s) without reserved space (width/height or aspect-ratio)
+- [390,768,1024] console error: failed to load config.json
+- [390] horizontal overflow 426px (offenders: table, tbody, tr, th)
+- [768] horizontal overflow 48px (offenders: img)
+- [390,768,1024] html has no lang attribute
+- [390] layout shift CLS 0.12 (good is 0.1 or less)
+- [768] layout shift CLS 0.13 (good is 0.1 or less)
+- [390,768,1024] low contrast: button.primary "Export" 2.39:1 (needs 4.5)
+- [390,768,1024] low contrast: p.cap "Last sync: 3 minutes ago" 2.32:1 (needs 4.5)
+- [390,768,1024] low contrast: p.muted "Totals update every nigh" 2.85:1 (needs 4.5)
+- [390,768,1024] no accessible name: button
+- [390,768,1024] no accessible name: input
+- [390,768,1024] no accessible name: select
+- [390,768,1024] no viewport meta tag
+- [390,768,1024] no visible focus indicator: a Home
+- [390,768,1024] no visible focus indicator: a Invoices
+- [390,768,1024] no visible focus indicator: a Settings
+- [390,768,1024] no visible focus indicator: button
+- [390,768,1024] no visible focus indicator: button Export
+- [390,768,1024] no visible focus indicator: input
+- [390,768,1024] no visible focus indicator: select AllOpen
+- [390,768,1024] page has no title
+- [390,768,1024] tap target under 24px: a 34x15
+- [390,768,1024] tap target under 24px: a 46x15
+- [390,768,1024] tap target under 24px: a 47x15
+- [390,768,1024] tap target under 24px: input 185x21
+- [390,768,1024] tap target under 24px: select 55x19
+bad.html: 28 issue(s) across widths 390,768,1024
+[exit 1]

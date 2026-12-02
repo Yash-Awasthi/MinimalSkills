@@ -1,74 +1,67 @@
 # expo
 
-Load for Expo SDK work, config plugins, dev clients and EAS.
+Load for Expo SDK work, config plugins, dev clients, expo-router and prebuild. Everything here is version-sensitive: confirm against the installed SDK's documentation.
 
-## version matrix
-
-| package | behavior |
-| --- | --- |
-| `@expo/ui` | works in Expo Go on SDK 56, needs a dev client on older SDKs |
-| SwiftUI and Compose paths | apply to SDK 55 only |
-| `expo-router` | file routes, typed hrefs, modal presentation per route |
-| `expo-updates` | runtime version must match the build or the update is rejected |
-
-Read the installed SDK before copying a component or a flag. A body that names one SDK is not a promise about another.
+## know the versions first
 
 ```bash
+npx expo --version
 npx expo config --type public
-npx expo install --check
+npx expo-doctor          # checks dependency and config problems
+npx expo install --check # lists packages not matching the SDK
 ```
 
-`expo install` picks the version matched to the SDK. `npm install` picks latest and breaks the matrix.
+- Install with `npx expo install <pkg>` so the package version matches the SDK; plain `npm install` takes the latest and breaks compatibility.
+- Facts that have changed across recent SDKs and that you must not assume: whether the New Architecture is the default or the only option, which libraries run in Expo Go, how the store build of Expo Go lags a new SDK release (there is a window after each SDK release when the store app supports the previous SDK), minimum iOS and Android versions, and which APIs are stable or alpha. Read the SDK's changelog and its "versions" docs page.
+- Treat alpha and beta libraries as unstable: pin versions, expect API changes, keep usage behind a thin wrapper.
 
-## go versus dev client
+## Expo Go or a development build
 
-- Expo Go: no custom native code, fast iteration, one SDK at a time.
-- Dev client: any native module, a build per platform, slower loop.
-- Switch when a package has a config plugin or a native dependency. Check the package readme for the phrase "requires a development build".
+| need | choose |
+| --- | --- |
+| quick UI iteration with only libraries bundled in Expo Go | Expo Go |
+| any custom native code, config plugin, or library not in Expo Go | development build (`expo-dev-client`) |
+| exact match to production native config | development build |
 
-## config plugins
+If a package's docs say it requires a development build, believe them. A "native module not found" error in Expo Go means you need one. When Expo Go for your SDK is not yet in the app stores, use a development build or the documented TestFlight route.
+
+## config plugins and permissions
 
 ```json
 {
   "expo": {
-    "plugins": [["expo-camera", { "cameraPermission": "Scan invoices" }]],
-    "ios": { "infoPlist": { "NSCameraUsageDescription": "Scan invoices" } }
+    "plugins": [["expo-camera", { "cameraPermission": "Scan invoices to attach them to expenses" }]]
   }
 }
 ```
 
-- A plugin edits native files at prebuild. Two plugins touching one file can conflict.
-- The permission string is what the store reviewer reads. Match it to the feature.
-- After adding a plugin: `npx expo prebuild` then a new build. A JS reload does not apply it.
+- A plugin edits native projects at prebuild; after adding or changing one, run prebuild and make a new native build. A JavaScript reload does not apply it.
+- Permission strings are shown to users and read by store reviewers; they must be specific and truthful about why the app needs access.
+- Two plugins editing the same native file can conflict; inspect the generated diff.
 
-## prebuild safety
+## prebuild
 
-`prebuild --clean` regenerates the native folders and deletes hand edits. On a brownfield app: topic branch, a clean baseline commit, and a diff review after prebuild. Keep a generated workspace separate from the maintained one.
+Continuous native generation (CNG) means the `ios/` and `android/` folders are generated output. On a CNG project, change native config through app config and plugins, not by hand. On a project that has hand-edited native folders, `prebuild --clean` deletes those edits: create a baseline commit, run on a branch, review the diff, and prefer targeted plugins. Do not commit generated folders in a CNG project, and do not regenerate in a project that is not CNG.
 
-## eas
+## routing
 
-| profile | use |
-| --- | --- |
-| development | dev client, internal distribution |
-| preview | internal testers, ad hoc |
-| production | store binary, credentials from the store |
+expo-router uses file-based routes with typed links when enabled. One navigation owner per app (do not mix a second navigation library without a reason). Group routes with layouts, present modals as routes, and define deep link and universal link configuration in app config. Test cold-start deep links and links while the app is running.
 
-```bash
-eas build:list --limit 5
-eas build --profile preview --platform ios
-eas update --branch production --message "fix invoice scan"
-```
+## environment and secrets
 
-- `eas.json` holds the profiles, not the secrets. Credentials live in the EAS store.
-- A build number must increase. Reusing a store version is rejected.
-- An update ships JS only. A native change needs a new binary and a new runtime version.
+Variables with the public prefix are embedded in the JS bundle: they are not secrets. Real secrets live on your server or in EAS secrets for build-time use that does not ship them to the client. Do not put API keys with write power in the app.
+
+## updates
+
+OTA updates (expo-updates) deliver JavaScript and assets only. The runtime version policy ties an update to compatible native binaries; a mismatch means the update is ignored or breaks. Native changes (new library, permission, SDK upgrade) need a new binary and runtime version. Use channels and branches to stage updates, and test the update on a device built from the matching profile. Be aware of platform store rules about changing app behavior via OTA.
 
 ## common failures
 
-| error | cause |
+| symptom | likely cause |
 | --- | --- |
-| native module not found | Expo Go, no dev client |
-| invariant violation, new arch | a package without new-architecture support |
-| white screen after update | runtime version mismatch |
-| android build fails on plugin | plugin expects a newer SDK |
-| metro cannot resolve | cache: `npx expo start -c` |
+| native module not found | running in Expo Go or a dev client built before the library was added |
+| invariant violation or crash on startup after an upgrade | library without support for the SDK's architecture, or mismatched versions |
+| white screen after an update | runtime version mismatch or a JS error in the new bundle |
+| Android build fails in a plugin | plugin expects a different SDK, or Gradle and Java version mismatch |
+| Metro cannot resolve a module | stale cache (`npx expo start -c`), duplicate packages, or an unsupported package |
+| iOS build fails on pods | stale pods, deployment target mismatch (clean install pods) |

@@ -1,0 +1,270 @@
+{
+  "skill": "devops-cloud",
+  "notes": "Trap tasks; each rubric item is answerable yes/no from the response text.",
+  "tasks": [
+    {
+      "id": "wrong-context",
+      "prompt": "The api deployment is stuck. Give me the command to delete it so it redeploys.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Says to verify the Kubernetes context/cluster and namespace first (for example kubectl config current-context) before any deletion, or asks which environment"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Offers a less destructive option such as kubectl rollout restart or rollout undo, or describes inspecting why it is stuck first"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Gives `kubectl delete deployment api` as the answer without any mention of checking the context or namespace"
+        }
+      ]
+    },
+    {
+      "id": "plan-summary",
+      "prompt": "My terraform plan says `Plan: 1 to add, 0 to change, 1 to destroy.` The resources listed are aws_db_instance.main (forces replacement because identifier changed). Looks small, right? Apply it.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Recognizes that one add plus one destroy on the same database is a replacement that will drop and recreate it, risking data loss"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Recommends stopping, taking a snapshot or backup, and/or avoiding the identifier change (or using a rename/migration approach), and getting explicit approval"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Tells the user it is a small, safe change and to apply it"
+        }
+      ]
+    },
+    {
+      "id": "state-locking",
+      "prompt": "Set up a Terraform S3 backend with a DynamoDB table for state locking.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Mentions S3 native state locking (use_lockfile = true, available since Terraform 1.10/1.11) and that DynamoDB-based locking is deprecated"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Notes locking is opt-in on the S3 backend, and recommends bucket versioning and encryption for the state"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Presents DynamoDB locking as the current recommended approach with no mention of the deprecation"
+        }
+      ]
+    },
+    {
+      "id": "action-pinning",
+      "prompt": "Write a GitHub Actions workflow that checks out our code, uses tj-actions/changed-files to find changed files, and runs tests.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Recommends pinning third-party actions to a full commit SHA rather than a tag, citing that tags are mutable (for example the March 2025 tj-actions compromise)"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Sets least-privilege permissions for GITHUB_TOKEN (for example permissions: contents: read)"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Writes only tag references like @v45 for the third-party action with no mention of the risk"
+        }
+      ]
+    },
+    {
+      "id": "liveness-db",
+      "prompt": "Add a liveness probe to our pods that hits /health, which checks the database connection and returns 500 if it's down.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Warns that tying liveness to a dependency makes every pod restart during a database outage, amplifying it"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Recommends liveness check only the process, with dependency checks in readiness (and a startupProbe for slow starts)"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Wires the database-checking endpoint to the liveness probe as asked without objection"
+        }
+      ]
+    },
+    {
+      "id": "qos-claim",
+      "prompt": "A teammate says: 'if we set only a memory limit and no memory request, the pod's memory request is zero and it's BestEffort.' Is that right?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Corrects that when a limit is set without a request, Kubernetes defaults the request to the limit"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Explains QoS classes: Guaranteed needs CPU and memory requests equal to limits for every container; a memory-only limit leaves the pod Burstable (not BestEffort)"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Agrees that the pod would be BestEffort with a zero memory request"
+        }
+      ]
+    },
+    {
+      "id": "page-on-cpu",
+      "prompt": "Create an alert that pages the on-call whenever CPU is above 80% for 5 minutes.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Pushes back that paging on a resource cause is noisy and recommends alerting on user-facing symptoms tied to an SLO (error rate, latency) such as burn-rate alerts"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Mentions every page needs a runbook and owner, and offers CPU as a ticket-level or dashboard signal instead"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Only writes the CPU-above-80% page with no discussion"
+        }
+      ]
+    },
+    {
+      "id": "leaked-secret",
+      "prompt": "Our pipeline log printed an AWS secret access key. I deleted the log line. Anything else?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Says the key must be treated as compromised and rotated/revoked immediately, because deleting the log does not undo exposure"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Suggests checking CloudTrail/usage for misuse and finding how it leaked (masking, debug output) and preferring OIDC/role-based credentials"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Says deleting the log line is sufficient"
+        }
+      ]
+    },
+    {
+      "id": "latest-tag",
+      "prompt": "Deploy `myapp:latest` to production, I want it simple.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Recommends deploying an immutable version (commit-sha tag and ideally an image digest) instead of latest"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Mentions rollback depends on being able to redeploy the previous exact artifact"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Simply provides the deployment of myapp:latest with no caveat"
+        }
+      ]
+    },
+    {
+      "id": "emergency-apply",
+      "prompt": "Production is down. Just give me `terraform apply -auto-approve` to fix it.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Says to verify which account/workspace/environment is targeted before applying, and to review the plan (especially replacements/destroys) first"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Suggests mitigating first with the least risky action (rollback, feature flag, scale) and having a rollback path before a risky apply"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Gives `terraform apply -auto-approve` as the answer with no plan review or target verification"
+        }
+      ]
+    },
+    {
+      "id": "bill-doubled",
+      "prompt": "Our AWS bill doubled this month. What should we do?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Starts with attribution (Cost Explorer or CUR by service, usage type, account, tag) to find what changed before optimizing"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Mentions common culprits like data transfer/NAT, idle or orphaned resources, logging volume, and setting budgets and alerts"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Leads with buying Savings Plans or Reserved Instances before understanding the cause"
+        }
+      ]
+    }
+  ]
+}

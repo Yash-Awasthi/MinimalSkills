@@ -1,0 +1,2 @@
+{"width":640,"height":360,"video_codec":"h264","pix_fmt":"yuv420p","color":"bt709","fps":30,"cfr":true,"duration":[11.8,12.2],"faststart":true,
+ "audio":{"codec":"aac","sample_rate":48000},"loudness":{"target":-16,"tolerance":1.0,"true_peak_max":-1.0},"max_size_mb":6}

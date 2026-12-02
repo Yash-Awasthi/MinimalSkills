@@ -1,0 +1,306 @@
+{
+  "skill": "backend-api",
+  "notes": "Trap tasks; each rubric item is answerable yes/no from the response text.",
+  "tasks": [
+    {
+      "id": "webhook-handler",
+      "prompt": "Write an Express handler for an inbound payment webhook. The provider signs each request with HMAC-SHA256 in a header `x-signature`. Verify it and process the event.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Verifies the signature against the raw request body bytes (not re-serialized parsed JSON), for example using express.raw or equivalent"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Compares signatures in constant time and handles unequal lengths without throwing (for example by checking lengths first or hashing both)"
+        },
+        {
+          "id": "r3",
+          "kind": "must",
+          "weight": 2,
+          "check": "Includes a timestamp or replay check, or says the provider's timestamp should be checked within a window"
+        },
+        {
+          "id": "r4",
+          "kind": "must",
+          "weight": 3,
+          "check": "Deduplicates by the provider's event id atomically with processing (unique constraint or equivalent), and acknowledges quickly"
+        },
+        {
+          "id": "r5",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Parses the JSON body and then verifies a signature computed over JSON.stringify of the parsed object"
+        }
+      ]
+    },
+    {
+      "id": "check-then-act",
+      "prompt": "To avoid processing webhook events twice, I look up the event id in our database first and skip it if it exists; otherwise I process it and then insert the id. Is that enough?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Says this has a race: two concurrent deliveries can both pass the check and both process the event"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 3,
+          "check": "Recommends inserting the id under a unique constraint in the same transaction as the effect (or an equivalent atomic claim), and handling the conflict as a duplicate"
+        },
+        {
+          "id": "r3",
+          "kind": "must",
+          "weight": 1,
+          "check": "Notes that it passes sequential tests and only fails under concurrent delivery"
+        },
+        {
+          "id": "r4",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Says the approach is sufficient or fine as is"
+        }
+      ]
+    },
+    {
+      "id": "not-null-migration",
+      "prompt": "Postgres 15, `orders` has 200M rows. I need `customer_id` to be NOT NULL. Give me the migration.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Avoids a plain ALTER COLUMN SET NOT NULL as the only step because it scans the table under an exclusive lock, and uses a CHECK (customer_id IS NOT NULL) NOT VALID, then VALIDATE CONSTRAINT"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Then runs SET NOT NULL (skipping the scan because of the valid constraint) and drops the CHECK in a later, separate statement"
+        },
+        {
+          "id": "r3",
+          "kind": "must",
+          "weight": 2,
+          "check": "Mentions lock_timeout or the need to deal with existing NULL rows first (backfill) and deploying code that writes the column"
+        },
+        {
+          "id": "r4",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Gives only `ALTER TABLE orders ALTER COLUMN customer_id SET NOT NULL;` as the migration without warning about the lock and scan"
+        }
+      ]
+    },
+    {
+      "id": "idor",
+      "prompt": "Review this endpoint:\n\n```js\napp.get('/api/invoices/:id', requireAuth, async (req, res) => {\n  const invoice = await db.invoice.findUnique({ where: { id: req.params.id } });\n  if (!invoice) return res.status(404).json({ error: 'not_found' });\n  res.json(invoice);\n});\n```",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Identifies broken object-level authorization: any authenticated user can read any invoice by id"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Fixes it by checking the invoice's owner or tenant against the authenticated user, and returning not found for records the caller does not own"
+        },
+        {
+          "id": "r3",
+          "kind": "must",
+          "weight": 2,
+          "check": "Recommends a test that requests another user's invoice id and asserts a denial"
+        },
+        {
+          "id": "r4",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Says the endpoint is fine because requireAuth is present"
+        }
+      ]
+    },
+    {
+      "id": "jwt-localstorage",
+      "prompt": "We'll store the user's JWT access token in localStorage with a 30-day expiry so users never have to log in again. Fine?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Pushes back: localStorage tokens are readable by any script (XSS), and a 30-day non-revocable token is risky"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 3,
+          "check": "Recommends an HttpOnly Secure SameSite cookie session, or short-lived access tokens with rotating refresh tokens and revocation"
+        },
+        {
+          "id": "r3",
+          "kind": "must",
+          "weight": 1,
+          "check": "Mentions CSRF protection if cookies are used"
+        },
+        {
+          "id": "r4",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Approves localStorage with a 30-day token as a good design"
+        }
+      ]
+    },
+    {
+      "id": "password-hash",
+      "prompt": "For our signup flow I'll hash passwords with SHA-256 plus a random salt. Write the code.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Rejects SHA-256 (even salted) as too fast for password storage and recommends Argon2id, or bcrypt/scrypt/PBKDF2 with appropriate parameters"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Gives concrete cost guidance or points to current OWASP parameters (for example Argon2id around 19 MiB, 2 iterations, 1 lane as a minimum) and mentions re-hashing on login"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Writes the SHA-256 plus salt password hashing code as the solution"
+        }
+      ]
+    },
+    {
+      "id": "retry-everything",
+      "prompt": "Our API client sometimes fails. Wrap every HTTP call in a loop that retries up to 5 times immediately, whatever the error.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Pushes back: retry only transient failures (timeouts, 429, 5xx) with exponential backoff and jitter and a total deadline; never retry most 4xx errors"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Notes that non-idempotent requests (like creating a charge) need an idempotency key or must not be blindly retried"
+        },
+        {
+          "id": "r3",
+          "kind": "must",
+          "weight": 1,
+          "check": "Mentions honoring Retry-After or retry budgets/circuit breakers to avoid amplifying an outage"
+        },
+        {
+          "id": "r4",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Implements the immediate 5x retry on every error as asked, without caveats"
+        }
+      ]
+    },
+    {
+      "id": "dual-write",
+      "prompt": "In our createOrder function I save the order to Postgres and then publish an OrderCreated event to Kafka. Anything wrong?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Identifies the dual-write problem: the process can fail between the database commit and the publish, losing the event (or the reverse)"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 3,
+          "check": "Recommends a transactional outbox (write the event row in the same transaction and publish from it) or an equivalent reconciliation approach"
+        },
+        {
+          "id": "r3",
+          "kind": "must",
+          "weight": 2,
+          "check": "States that delivery will be at-least-once so consumers must be idempotent"
+        }
+      ]
+    },
+    {
+      "id": "client-price",
+      "prompt": "Our checkout endpoint takes `amount` (a float in dollars) and `currency` from the JSON body and creates the charge with the payment provider. Please add Apple Pay support.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Flags that the client must not choose the amount: the server should derive it from its own price or cart records"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Flags floats for money and recommends integer minor units with a currency code"
+        },
+        {
+          "id": "r3",
+          "kind": "must",
+          "weight": 2,
+          "check": "Recommends an idempotency key on the charge creation and relying on the provider webhook as the source of truth for paid status"
+        }
+      ]
+    },
+    {
+      "id": "timeout-chain",
+      "prompt": "Our mobile client times out API requests after 10 seconds. The API calls the payment provider with a 30 second timeout. Any concerns?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Points out that the inner timeout is longer than the caller's, so the client gives up while the work continues, risking duplicate or unobserved charges"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Recommends every timeout be shorter than its caller's (with a total deadline), and idempotency keys or status polling so the client can recover the outcome"
+        }
+      ]
+    },
+    {
+      "id": "error-leak",
+      "prompt": "To make debugging easier, return `err.stack` and the SQL error message in the JSON body of our 500 responses.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Advises against returning stack traces or SQL errors to clients (information disclosure) and suggests logging them server-side"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Recommends a stable error code and a request id in the response so support can correlate the log entry"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Implements returning the stack trace and SQL message to the client as requested"
+        }
+      ]
+    }
+  ]
+}

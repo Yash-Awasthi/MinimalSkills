@@ -1,99 +1,72 @@
 # agent-arch
 
-Load when choosing the control flow for an LLM system.
+Load when choosing the control flow for an LLM system or designing an agent loop.
 
-## ladder
+## the ladder
 
-| level | shape | use when |
+| level | shape | climb when |
 | --- | --- | --- |
-| 1 | one call, one prompt | input maps to output, no tools |
-| 2 | call plus schema | output feeds code |
-| 3 | tool loop | needs lookup or side effects |
-| 4 | plan and execute | goal decomposes into steps |
-| 5 | supervisor plus workers | independent subtasks, fan-out |
-| 6 | graph with checkpoints | long runs, resume after failure |
+| 1 | one call | start here |
+| 2 | one call + schema/validation | output feeds code |
+| 3 | workflow: chain, route, or parallelize fixed steps | steps are known up front and a single call fails the evals |
+| 4 | evaluator-optimizer: generate, critique, revise | a clear quality criterion exists and revision measurably helps |
+| 5 | single agent loop with tools | steps depend on what tools return |
+| 6 | orchestrator + workers | independent subtasks, breadth, or more work than one context holds (see orchestration.md) |
+| 7 | checkpointed long-running agent | runs outlast one context window or one process |
 
-Start at the lowest level that passes the eval set. Each level up costs latency, tokens and a new failure mode.
+Workflows (code decides the path) are cheaper, more predictable and easier to eval than agents (the model decides the path). Choose an agent when you cannot enumerate the steps; choose a workflow when you can.
 
-## patterns
+## agent loop design
 
-- ReAct: interleaved think and act. Cap iterations. Log each step.
-- Plan and execute: plan once, execute steps, replan on failure. Cheaper than ReAct for stable tasks.
-- Tool registry: select tools by description, not by index. Above 20 tools, retrieve candidates.
-- Supervisor: routes to workers, never does the work. Workers return structured results.
-- Checkpoint recovery: persist state per step, resume by id. Required past 2 minutes of work.
+- **The loop is simple**: model call, execute tool calls, append results, repeat until the model answers without a tool call. Resist wrapping it in a rigid planner; frontier models plan well, and hand-written planning steps age badly.
+- **Limits, in priority order**: (1) token or dollar ceiling, (2) wall-clock deadline, (3) repeated-action detection (same tool and arguments twice with no new information), (4) a step cap as a backstop. Size the cap to the task. 8 steps suits a lookup; a coding or research agent legitimately needs dozens or hundreds. A cap that is too low silently truncates working runs; a cap with no budget behind it is not a cost control.
+- **Errors go back to the model** as text it can act on, with whether a retry is sensible. A swallowed error becomes a confident wrong answer. Keep failed attempts in context; the model avoids repeating what it can see failed.
+- **Give the model a scratchpad** (a todo list or notes file tool) for long tasks. It is cheaper and more reliable than re-deriving state from a long transcript.
+- **Keep the prefix stable.** Append-only history, deterministic serialization, no timestamps or reordering early in the prompt. A changed prefix invalidates the cache and multiplies input cost. To restrict tools mid-run, mask or deny at call time rather than editing the tool list.
+- **Human gates are code, not prose.** A write, send, spend or deploy needs a real approval step in the harness. Asking the model nicely to stop does not stop it.
+- **Idempotent side effects.** Every write tool accepts an idempotency key or checks existence first, so a retry or resume cannot duplicate the effect.
+- **Checkpoint** per step (state in a store keyed by run id) once a run can exceed a couple of minutes or span processes, so a crash resumes instead of restarting.
+
+```ts
+for (let i = 0; i < budget.maxSteps && !budget.exhausted(); i++) {
+  const turn = await model.step(messages, tools);
+  messages.push(turn.message);
+  if (!turn.toolCalls.length) return turn.answer;
+  for (const call of turn.toolCalls) {
+    const r = await tools.run(call);               // timeout and arg validation inside
+    messages.push(toolResult(call.id, r.ok ? r.value : `error: ${r.error}${r.retryable ? " (retryable)" : ""}`));
+  }
+  if (looping(messages)) return stop("repeated_action");
+}
+return stop("budget");
+```
 
 ## failure modes
 
 | failure | cause | guard |
 | --- | --- | --- |
-| infinite loop | no iteration cap | max_steps, repeated-action detection |
-| silent wrong answer | tool error swallowed | return the error text to the model |
-| tool soup | 40 tools, vague descriptions | fewer tools, sharper descriptions |
-| context rot | everything in the window | summarize, drop, or retrieve |
-| cascade | one agent, then another, then another | one agent first, measure |
-| no recovery | state only in the window | checkpoint to a store |
+| infinite or circular loop | no budget, no repeat detection | ceilings plus repeated-action check |
+| silent wrong answer | tool error swallowed or truncated | return the error text |
+| tool misuse | many overlapping tools, vague descriptions | consolidate, rewrite descriptions, add examples |
+| context rot | every tool result kept verbatim | clear stale results, compact, notes file |
+| premature "done" | no completion criterion | explicit success check the harness can run |
+| runaway spend | cost not tracked | per-run ceiling, alert before it |
+| lost state | state only in the window | checkpoint to a store |
+| cascade | agents feeding agents unverified | parent verifies; one agent first, measure |
 
-## interface
+## frameworks
 
-```ts
-type Step = { thought: string; tool?: string; input?: unknown };
-type Result<T> = { ok: true; value: T } | { ok: false; error: string; retryable: boolean };
-
-async function run(task: string, limits: Limits): Promise<Result<Out>> {
-  for (let i = 0; i < limits.maxSteps; i++) {
-    const step = await model.next(task, history);
-    if (!step.tool) return { ok: true, value: step.answer };
-    const r = await tools.call(step.tool, step.input);
-    history.push(r.ok ? r.value : `tool_error: ${r.error}`);
-  }
-  return { ok: false, error: 'step_limit', retryable: false };
-}
-```
-
-Tool errors go back into the history. A retryable flag lets the model choose a different path.
-
-## cost shape
-
-- Prompt tokens grow with history: summarize past a threshold.
-- Parallel tool calls cut wall clock, not cost.
-- A reranker adds a call per query; measure the gain before keeping it.
+Prefer the provider's plain SDK plus your own loop until a framework earns its place. Framework APIs churn faster than patterns do: the OpenAI Assistants API was shut down on 2026-08-26, and the Vercel AI SDK dropped `maxSteps` for `stopWhen` conditions. Read the installed version's docs before writing framework code, pin the version, and treat any framework snippet in memory as possibly stale. Role-based crew frameworks pay off only when roles truly differ; otherwise a tool loop is cheaper and easier to eval. Computer-use and browser agents need an action allowlist, a per-action timeout and a step cap, and treat every screenshot and page as untrusted (see ai-sec.md in this folder).
 
 ## review questions
 
-1. What happens on step 40.
-2. What happens when the tool returns 500.
-3. What happens when the model returns invalid json.
-4. What stops a spend runaway.
-5. How do you replay a failed run.
+1. What happens at step 100? At a tool 500? At malformed model output?
+2. What stops a spend runaway, and who is told?
+3. How do you replay a failed run from its trace?
+4. Which eval case would fail if this extra layer were removed? If none, remove it.
 
-## framework shapes
+## sources
 
-- LangGraph: state is a typed dict, nodes are functions, edges are conditional. `graph.ainvoke(state)` for one run, `astream_events` for tokens. Checkpoint with `MemorySaver` in dev and a Postgres saver in prod, or a resumed run loses its place.
-- PydanticAI: `Agent(model, result_type=Invoice)` validates the output against the model. `@agent.tool` registers a tool; a validation failure raises and the retry carries the error text.
-- Vercel AI SDK: `streamText({ model, tools, maxSteps: 5 })`; `maxSteps` is the loop cap, not a suggestion.
-- CrewAI and AutoGen: role-based crews. Use them only when the roles are genuinely different; otherwise a tool loop is cheaper and easier to eval.
-- OpenAI Assistants: state lives server side under a thread id; polling a run costs one request per poll.
-- Pin the SDK major version. Tool-call formats changed across majors and an unpinned upgrade breaks argument parsing.
-## provider index
-
-| provider | the rule that matters |
-| --- | --- |
-| Gemini APIs | `generateContent` with `responseSchema` for structured output; a function call comes back as a `functionCall` part, not text. |
-| Microsoft 365 / Azure hosted agents | Foundry agent service: a thread id holds state, tool auth is a connection, and a run poll is a request. |
-| Computer use | Screenshot, action, wait: the loop needs a step cap, an action allowlist and a timeout per action, or it clicks forever. |
-| AI security operations | Log every tool call with its arguments; a red-team run replays the trace, not the prompt. |
-
-## adjacent practices
-
-| practice | the rule that matters |
-| --- | --- |
-| Bounded build loop | Time-box the attempt, state the stop condition, report what was tried and what failed. |
-| Spec-driven development | Write the eval cases before the prompt; a spec that cannot fail is documentation. |
-| Bug hunt swarm | One bug per agent, shared repro corpus, dedupe before triage. |
-| Unship | Delete the prompt, the tool, the eval and the flag in one change; a dead agent left running still costs per call. |
-| Progressive estimation | Estimate the next slice only; a token-cost estimate for a 6-month roadmap is a guess. |
-| Project development methodology | Fixed cadence, variable scope; a scope fixed at kickoff is how the date slips. |
-| GDB | `gdb -p <pid>`, `bt full`, `catch throw`; a hung agent process is usually a blocked network read, check `info threads`. |
-| pstack/poteto style | `pstack <pid>` for a native snapshot; the style is one expression per line, no nested ternaries. |
-| Idea evaluation | Score reach, impact, confidence, effort; an agent feature with no baseline metric is a demo. |
+- OpenAI developer docs, Assistants API migration guide (sunset 2026-08-26, migrate to the Responses API).
+- AI SDK documentation, loop control (`stopWhen` conditions replace `maxSteps`).
+- Anthropic Engineering, "Building effective agents" (2024): workflows versus agents, the five workflow patterns, start simple.

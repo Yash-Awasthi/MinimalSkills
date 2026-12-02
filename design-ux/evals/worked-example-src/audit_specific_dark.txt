@@ -1,0 +1,2 @@
+specific.html: 0 issue(s) across widths 390,1024
+[exit 0]

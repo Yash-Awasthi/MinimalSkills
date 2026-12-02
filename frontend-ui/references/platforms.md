@@ -1,72 +1,64 @@
 # platforms
 
-Load when choosing a delivery mode or targeting a non-browser surface.
+Load when choosing a delivery mode, targeting a non-browser surface, or setting security headers and deploy checks.
 
 ## choose
 
-| target | stack | trade |
+| target | typical stack | trade |
 | --- | --- | --- |
-| content site, SEO matters | static or ISR | no per-user personalization at the edge |
-| dashboard, auth | SSR plus client islands | server cost, session handling |
-| internal tool | SPA | empty first paint, simpler deploy |
-| desktop shell | Electron, Tauri | size, update channel, native apis |
-| mobile shell | Expo, Capacitor | store review, native modules |
+| content site, SEO matters | static or incremental generation | personalization needs client or edge logic |
+| authenticated app, dashboard | server rendering with client islands | server cost, session handling |
+| internal tool | SPA | empty first paint, simpler hosting |
+| desktop app | Electron, Tauri | bundle size, update channel, native API access |
+| mobile app from web code | Capacitor, or a native-first stack (React Native, Expo) | store review, native modules, platform feel |
+| installable offline-capable web app | PWA | caching complexity, limited platform APIs |
 
-## static and SPA
+Pick the simplest delivery mode that meets the SEO, latency and interactivity needs; decide per route where the framework allows.
 
-- SPA fallback rewrites every path to `index.html`, except assets.
-- Cache `index.html` briefly, hashed assets forever.
-- Base path: set `base` in the bundler, not by string replace.
+## static and SPA hosting
 
-## ssr
+- SPA fallback: rewrite unknown paths to `index.html`, but not asset paths.
+- Hashed assets cached for a year with `immutable`; `index.html` revalidated.
+- Set the base path in the bundler or router configuration, not by string replacement.
 
-- Sessions in http-only cookies, not localStorage.
-- Stream the shell, hydrate below the fold.
-- Set cache headers per route: `private, no-store` for personalized.
+## server rendering
 
-## edge
+- Sessions in HttpOnly, Secure, SameSite cookies; never tokens in `localStorage`.
+- Stream the shell and slow parts; cache static fragments; mark personalized responses `private, no-store`.
+- Per-request state must not live in module scope (it leaks across users).
 
-- No node built-ins unless the runtime provides them.
-- Bundle size limit per function is real; check the build output.
-- Cold start dominates a route called twice an hour: keep the bundle small, or keep one instance warm.
+## edge and serverless
+
+The runtime may lack Node APIs, have bundle-size, memory and CPU-time limits, and cold starts. Read the platform's current limits rather than relying on remembered numbers. Keep bundles small, avoid heavy initialization, and keep long work off the request path.
 
 ## desktop shells
 
-- Avalonia for a XAML desktop shell over a shared .NET core: MVVM, one view model per view, no logic in code-behind.
-- Makepad for a Rust UI shell: a single render loop, shader-based widgets, no webview. Choose it when the binary must stay small and native.
-- Both need a real window chrome and a native file dialog. A webview app is a different trade.
+Electron: `contextIsolation: true`, `nodeIntegration: false`, expose a minimal typed API from a preload script, validate every IPC message, never load remote content into a window with Node access, sandbox renderers. Tauri: restrict the allowlist or capabilities to what is needed. Both: signed, staged updates with a rollback path; filesystem access scoped to user-chosen paths; secrets in the OS keychain, never the app bundle; permissions requested at use. Native UI toolkits (Avalonia, Makepad and similar) follow their own docs; do not transplant web patterns.
 
-## desktop
+## mobile shells
 
-| concern | rule |
-| --- | --- |
-| updates | signed, staged, rollback path |
-| filesystem | scoped to user-chosen paths |
-| permissions | request at use, not at install |
-| secrets | os keychain, never the app bundle |
+Use safe-area insets (`env(safe-area-inset-*)`), `dvh` for viewport height, touch target sizes of 44px or more, and no hover-only interactions. Test on real devices; resized desktop windows miss keyboard overlap, scroll physics and notches.
 
-## mobile shell
+## PWA
 
-- Safe areas: `env(safe-area-inset-*)`.
-- Touch targets and scroll physics differ from desktop.
-- Test on a device, not only a resized window.
+A service worker caches the app shell with a versioned cache name and an update flow (prompt or controlled `skipWaiting`). Do not cache authenticated API responses by default. Provide a manifest, icons and offline fallback. A bad service worker can strand users on a broken version, so ship a kill path.
 
-## headers
+## security headers
 
 ```
-content-security-policy: default-src 'self'; img-src 'self' data:; frame-ancestors 'none'
+content-security-policy: default-src 'self'; script-src 'self' 'nonce-<per-response>'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'
 strict-transport-security: max-age=31536000; includeSubDomains
 x-content-type-options: nosniff
 referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=()
 ```
 
-CSP with `unsafe-inline` is a placeholder. Move to nonces or hashes.
+A CSP with `unsafe-inline` or `unsafe-eval` offers little XSS protection; use nonces or hashes. Roll out with `Content-Security-Policy-Report-Only` first. Add HSTS preload only when every subdomain is HTTPS. Set `X-Frame-Options` or `frame-ancestors` to prevent clickjacking. Subresource integrity for third-party scripts you cannot self-host.
 
 ## deploy check
 
 ```bash
-curl -sI https://example.com | grep -iE "content-type|cache-control|csp"
+curl -sI https://example.com | grep -iE "content-type|cache-control|content-security-policy|strict-transport"
 ```
 
-- Html returns `text/html`, js returns `application/javascript`.
-- A 200 on `/` does not prove the app rendered.
+Confirm the right content types and cache headers, then load the page in a browser: a 200 on `/` does not prove the app rendered. Check the console and a real user flow after each deploy.

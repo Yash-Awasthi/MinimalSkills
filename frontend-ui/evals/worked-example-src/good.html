@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Invoices</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--fg:#222;--muted:#595959;--link:#0645ad;--accent:#1a56c4}
+body{font:16px system-ui;margin:0;color:var(--fg)}
+header{display:flex;flex-wrap:wrap;gap:4px}
+header a{display:inline-block;min-width:44px;min-height:44px;line-height:44px;padding:0 10px;color:var(--link)}
+:focus-visible{outline:3px solid #000;outline-offset:2px}
+main{padding:16px}
+.muted{color:var(--muted)}.cap{color:var(--muted);font-size:14px}
+button.primary{background:var(--accent);color:#fff;border:0;padding:12px 16px;min-height:44px}
+button.icon{min-width:44px;min-height:44px}
+input,select{min-height:44px;font-size:16px}
+.scroll{overflow-x:auto}
+table{min-width:560px;border-collapse:collapse}td,th{border:1px solid #ddd;padding:6px;text-align:left}
+img{max-width:100%;height:auto}
+#notice{min-height:120px}
+</style></head>
+<body>
+<header><a href="#a">Home</a><a href="#b">Invoices</a><a href="#c">Settings</a></header>
+<main id="m">
+<div id="notice" role="status" aria-live="polite"></div>
+<h1>Invoices</h1>
+<p class="muted">Totals update every night at 02:00 UTC.</p>
+<p class="cap">Last sync: 3 minutes ago</p>
+<div class="scroll"><table><tr><th>Customer</th><th>Amount</th><th>Status</th><th>Due</th><th>Owner</th></tr>
+<tr><td>Acme Ltd</td><td>1,200.00</td><td>Open</td><td>2026-03-31</td><td>Alice</td></tr></table></div>
+<form><label>Search <input placeholder="Customer or id"></label>
+<label>Status <select><option>All</option><option>Open</option></select></label>
+<button class="primary" type="button">Export</button>
+<button class="icon" type="button" aria-label="Filters"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="6"/></svg></button></form>
+<img width="800" height="300" alt="Revenue by month, flat" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='300'%3E%3Crect width='800' height='300' fill='%23cde'/%3E%3C/svg%3E">
+</main>
+<script>
+setTimeout(() => { document.getElementById('notice').textContent = 'Maintenance notice'; }, 300);   // lands in reserved space
+</script></body></html>

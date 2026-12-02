@@ -1,0 +1,1 @@
+Run: pip install playwright && playwright install chromium; python3 test_page_audit.py. bad.html is deliberately defective. Screenshots are the 390px full-page captures cited in references/worked-example.md.

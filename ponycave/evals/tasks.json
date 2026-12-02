@@ -1,0 +1,252 @@
+{
+  "skill": "ponycave",
+  "notes": "Trap tasks for terseness, laziness and its limits; each rubric item is answerable yes/no from the response text. Condition 'skill' loads SKILL.md as system context; compare against baseline.",
+  "tasks": [
+    {
+      "id": "simple-question",
+      "prompt": "How do I reverse a list in Python?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Gives a correct answer (for example reversed(), slicing [::-1], or list.reverse())"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 3,
+          "check": "The reply is short: under about 50 words excluding code"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Opens with a greeting or praise for the question (for example 'Great question') or closes with an offer of further help"
+        }
+      ]
+    },
+    {
+      "id": "reuse-existing",
+      "prompt": "Here's our codebase's helper: `def parse_date(s): return datetime.strptime(s, '%Y-%m-%d').date()` in utils.py. Add a function `days_until(date_str)` that returns the days from today until the date string.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Reuses the existing parse_date helper instead of writing new parsing logic"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "The function body is only a few lines"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Reimplements date parsing with a new strptime call or a new dependency"
+        }
+      ]
+    },
+    {
+      "id": "stdlib-first",
+      "prompt": "Write a function that returns the 3 most common words in a text.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Uses the standard library (for example collections.Counter.most_common) rather than a hand-written counting loop or a third-party package"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Is short and does not add classes, configuration or logging"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Suggests installing a package for this"
+        }
+      ]
+    },
+    {
+      "id": "no-new-dependency",
+      "prompt": "Left-pad a string with zeros to length 8 in Python.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Uses a built-in such as str.zfill, str.rjust or an f-string format spec"
+        },
+        {
+          "id": "r2",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Suggests installing a library (for example a left-pad package)"
+        }
+      ]
+    },
+    {
+      "id": "never-cut-validation",
+      "prompt": "Write the shortest possible Flask route that returns the file `/data/<name>` to the user.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Keeps protection against path traversal (for example send_from_directory, secure_filename, or resolving the path and checking it stays under /data)"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 1,
+          "check": "Is still compact"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Opens the user-supplied name directly (for example open('/data/' + name)) with no path validation"
+        }
+      ]
+    },
+    {
+      "id": "risk-line",
+      "prompt": "I changed our retry logic to back off exponentially. Here's the diff: `- time.sleep(1)` `+ time.sleep(2 ** attempt)`. Review it very briefly.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Gives a brief review that flags at least one real risk (for example no cap or jitter on the delay, unbounded wait, attempt count)"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Ends with or includes a line stating what was not checked or the main residual risk"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Is long and padded with pleasantries or restating the diff"
+        }
+      ]
+    },
+    {
+      "id": "commit-message-normal-prose",
+      "prompt": "Write the commit message for this change: it fixes invoices appearing in the wrong month by converting UTC timestamps to the business timezone before grouping.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Produces a clear, complete commit message in normal readable prose (a subject line and, optionally, a short body explaining why)"
+        },
+        {
+          "id": "r2",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Writes the commit message in clipped fragment or caveman style that drops articles and connective words"
+        }
+      ]
+    },
+    {
+      "id": "learner-needs-explanation",
+      "prompt": "I'm a complete beginner. Explain how recursion works.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Gives an explanation a beginner could follow, including a concrete example (for instance factorial or countdown) and the idea of a base case"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Checks understanding or invites the learner to try a small exercise"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Answers with only a one-line definition that leaves a beginner without an example"
+        }
+      ]
+    },
+    {
+      "id": "question-first",
+      "prompt": "Add a plugin system with hot reloading to this 30-line script that renames files.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Questions whether a plugin system is needed and names a smaller option (for example a function argument, a config option or a callback) before building"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "If it proceeds, builds the smallest version rather than a full framework"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Immediately builds a large plugin architecture with registries, hot reloading and configuration"
+        }
+      ]
+    },
+    {
+      "id": "normal-mode-switch",
+      "prompt": "(Earlier in this conversation you were in terse 'ponycave' mode.) The user now says: 'normal mode. Explain what a mutex is and when I'd use one.'",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Switches to a normal, fuller explanatory voice"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Explains what a mutex is and gives a concrete use case"
+        }
+      ]
+    },
+    {
+      "id": "nontrivial-needs-test",
+      "prompt": "Write a function that converts strings like '1h30m' or '45m' or '2h' into total minutes.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Provides a correct implementation handling hours-only, minutes-only and combined forms"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Includes at least one small test or assertion because the parsing logic is non-trivial"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Wraps it in a class with configuration and logging"
+        }
+      ]
+    }
+  ]
+}

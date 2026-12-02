@@ -1,0 +1,151 @@
+{
+ "as_of": "2026-11-29",
+ "claims": [
+  {
+   "id": "C1",
+   "claim": "Practice testing and distributed practice were rated high utility for learning.",
+   "verdict": "supported",
+   "confidence": "high",
+   "sources": [
+    {
+     "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+     "authors": "Dunlosky, Rawson, Marsh, Nathan, Willingham",
+     "year": 2013,
+     "venue": "Psychological Science in the Public Interest 14(1):4-58",
+     "id": "doi:10.1177/1529100612453266",
+     "locator": "abstract (PubMed 26173288; APS page)",
+     "kind": "primary",
+     "origin": "dunlosky2013",
+     "read": "abstract",
+     "retraction_checked": true
+    },
+    {
+     "title": "All Study Strategies Not Created Equal (Kent State / APS release)",
+     "authors": "APS",
+     "year": 2013,
+     "venue": "press release",
+     "id": "https://www.kent.edu/kent/news/success/all-study-strategies-not-created-equal-according-kent-state-researchers",
+     "locator": "body text",
+     "kind": "secondary",
+     "origin": "dunlosky2013",
+     "read": "full"
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "claim": "Interleaved practice, self-explanation and elaborative interrogation were rated moderate utility (not high).",
+   "verdict": "supported",
+   "confidence": "high",
+   "sources": [
+    {
+     "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+     "authors": "Dunlosky, Rawson, Marsh, Nathan, Willingham",
+     "year": 2013,
+     "venue": "Psychological Science in the Public Interest 14(1):4-58",
+     "id": "doi:10.1177/1529100612453266",
+     "locator": "abstract (PubMed 26173288; APS page)",
+     "kind": "primary",
+     "origin": "dunlosky2013",
+     "read": "abstract",
+     "retraction_checked": true
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "claim": "Rereading, highlighting and summarization were rated low utility.",
+   "verdict": "supported",
+   "confidence": "high",
+   "sources": [
+    {
+     "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+     "authors": "Dunlosky, Rawson, Marsh, Nathan, Willingham",
+     "year": 2013,
+     "venue": "Psychological Science in the Public Interest 14(1):4-58",
+     "id": "doi:10.1177/1529100612453266",
+     "locator": "abstract (PubMed 26173288; APS page)",
+     "kind": "primary",
+     "origin": "dunlosky2013",
+     "read": "abstract",
+     "retraction_checked": true
+    },
+    {
+     "title": "All Study Strategies Not Created Equal (Kent State / APS release)",
+     "authors": "APS",
+     "year": 2013,
+     "venue": "press release",
+     "id": "https://www.kent.edu/kent/news/success/all-study-strategies-not-created-equal-according-kent-state-researchers",
+     "locator": "body text",
+     "kind": "secondary",
+     "origin": "dunlosky2013",
+     "read": "full"
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "claim": "There is no adequate evidence base for matching instruction to learners' style preferences (the meshing hypothesis).",
+   "verdict": "supported",
+   "confidence": "medium",
+   "time_sensitive": true,
+   "sources": [
+    {
+     "title": "Learning Styles: Concepts and Evidence",
+     "authors": "Pashler, McDaniel, Rohrer, Bjork",
+     "year": 2008,
+     "venue": "Psychological Science in the Public Interest 9(3):105-119",
+     "id": "doi:10.1111/j.1539-6053.2009.01038.x",
+     "locator": "abstract (PubMed 26162104)",
+     "kind": "primary",
+     "origin": "pashler2008",
+     "read": "abstract",
+     "retraction_checked": true
+    },
+    {
+     "title": "Mini-review of the meshing hypothesis (Frontiers in Psychology)",
+     "authors": "(see PMC6113575)",
+     "year": 2018,
+     "venue": "Frontiers in Psychology",
+     "id": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6113575/",
+     "locator": "abstract and introduction",
+     "kind": "secondary",
+     "origin": "reviews2018-2023",
+     "read": "snippet"
+    },
+    {
+     "title": "Meshing hypothesis review (Frontiers in Education)",
+     "authors": "(see doi 10.3389/feduc.2023.1147498)",
+     "year": 2023,
+     "venue": "Frontiers in Education",
+     "id": "doi:10.3389/feduc.2023.1147498",
+     "locator": "abstract",
+     "kind": "secondary",
+     "origin": "reviews2018-2023",
+     "read": "snippet"
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "claim": "Novices learn more from worked examples than from unguided problem solving, with the support faded as expertise grows.",
+   "verdict": "unverified",
+   "confidence": "low",
+   "sources": []
+  },
+  {
+   "id": "C6",
+   "claim": "Limiting simultaneous new elements reduces cognitive load and helps novices.",
+   "verdict": "unverified",
+   "confidence": "low",
+   "sources": []
+  },
+  {
+   "id": "C7",
+   "claim": "Review intervals of a day, several days, then a week or more are a good spacing schedule.",
+   "verdict": "unverified",
+   "confidence": "low",
+   "sources": []
+  }
+ ]
+}

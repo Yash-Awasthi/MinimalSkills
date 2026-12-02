@@ -1,126 +1,79 @@
 # sources
 
-Load for literature search, source evaluation, citation and teaching.
+Load for judging sources, verifying claims, quoting and citing.
 
-## search
+## source quality
 
-```bash
-curl -s "https://api.crossref.org/works?query.bibliographic=retrieval+augmented&rows=5&select=title,author,issued,DOI"
-curl -s "https://api.semanticscholar.org/graph/v1/paper/search?query=rag&fields=title,year,venue,citationCount"
-```
-
-Three angles per question: the term of art, the critique, the survey. A single query returns the popular paper, not the good one.
-
-## source hierarchy
-
-| rank | source | weight |
+| type | weight | caution |
 | --- | --- | --- |
-| 1 | peer reviewed, replicated | highest |
-| 2 | peer reviewed, single study | strong |
-| 3 | preprint with data | moderate, label it |
-| 4 | official documentation or standard | authoritative for its scope |
-| 5 | vendor blog | marketing until verified |
-| 6 | forum answer | anecdote |
+| systematic review or meta-analysis of good studies | highest, if the included studies are sound | pooled weak studies stay weak |
+| replicated peer-reviewed study | strong | check effect size and context |
+| single peer-reviewed study | a finding, not a fact | replication rates vary by field; check sample and design |
+| preprint with data | usable, labelled as not peer-reviewed | may change or be withdrawn |
+| official statistics, statutes, standards, filings, primary documentation | authoritative for their scope | know the definitions and dates |
+| expert commentary, quality journalism | useful for context and leads | trace to primary evidence |
+| vendor material, marketing, advocacy | claims by an interested party | verify independently |
+| forums, social posts, anonymous pages | anecdote or lead | never the basis for an empirical claim |
 
-Never present rank 4 to 6 as evidence of an empirical claim.
+Field matters: randomized trials, cohort studies, benchmarks, historical archives and legal texts are different kinds of evidence; judge each by the standards of its field. Do not apply medical evidence ladders to history or law.
 
-## evaluate
+## evaluating a source
 
-- Method before result: sample, control, measurement, conflicts.
-- n and effect size, not just significance.
-- One study is a hypothesis: call it a finding after a second group reproduces it or a meta-analysis pools it.
-- Currency: state the year for anything time-sensitive.
-- Citation graph: does the paper cite the counter-evidence.
+- Who produced it, with what expertise, funding and incentives?
+- Method: sample and how it was drawn, comparison or control, measures, analysis, pre-registration where relevant, data and code availability.
+- Effect size and uncertainty, not just "significant".
+- Does it address limitations and counter-evidence? Do others cite it approvingly, critically, or as corrected?
+- Is it current for the question? Has it been superseded, corrected or retracted?
+- Does the cited claim match what the document actually says in context?
 
-## cite
+## verifying a claim
 
-APA 7:
+1. Find the primary source and read the relevant passage in context.
+2. Check the method and limitations; check that the claim matches the result and its scope (population, setting, time).
+3. Look for the counter-claim and for corrections or retractions.
+4. Check whether independent sources agree.
+5. Assign a verdict with reasons. If steps 1-3 fail, report "unverified" and the search path.
 
-```
-Author, A. A. (2026). Title of work. Journal, 12(3), 45-67. https://doi.org/10.xxxx
-```
+Keep two claims apart: **what a source says** ("the 2013 review rated practice testing high utility", high confidence once you have read it) and **whether the underlying thing is true** ("practice testing works", whose confidence depends on the review's design, age, replication and your reading of it). Log them as separate rows. Reading only an abstract or a summary supports "supported", never "confirmed".
 
-BibTeX:
+Verdicts: **confirmed** (primary source read, matches), **supported** (credible secondary or partial evidence), **weak** (self-reported, interested party, small or unreplicated), **unverified** (could not trace or access), **contradicted** (credible sources say otherwise), **rejected** (no method, fabricated or irretrievable).
 
-```bibtex
-@article{author2026title,
-  author  = {Author, A.},
-  title   = {Title of work},
-  journal = {Journal},
-  year    = {2026},
-  doi     = {10.xxxx/yyyy}
-}
-```
-
-- Quote verbatim with a page or section locator. Paraphrase with the same citation.
-- Never cite a source you did not read. A secondary claim is cited to the secondary.
-- One reference list per document, one style, alphabetical.
-
-## verify a claim
-
-1. Find the primary source.
-2. Read the method and the limitation.
-3. Check whether the claim matches the abstract, the result and the scope.
-4. Look for the counter-claim and name it.
-5. If steps 1-3 fail: report "unverified", with the search path.
-
-## teach
-
-| level | start | check |
-| --- | --- | --- |
-| beginner | one concrete example | reproduce the example |
-| intermediate | the rule, then the edge | apply to a near case |
-| expert | the trade-off and the evidence | critique a bad case |
-
-- One concept per section; a section that introduces two gives the learner two places to fail and one check.
-- Worked example, then a near-transfer exercise, then a case that needs the concept.
-- Facts go to spaced repetition on a 1/3/7-day schedule; a skill needs a worked case the learner attempts before seeing the answer.
-
-## citation formats
-
-- APA 7: Author, A. A. (2024). Title of the work. Journal Name, 12(3), 45-67. https://doi.org/10.xxxx/yyyy
-- BibTeX: `@article{key, author={Last, First}, title={...}, journal={...}, year={2024}, doi={...}}`
-- Page number on every direct quote: `(Author, 2024, p. 46)`.
-- A doi, not a landing page. A dead link is replaced, not kept.
-- A secondary source is cited as "as cited in", never as the original.
-
-## evidence tiers
-
-| tier | evidence |
-| --- | --- |
-| 1 | systematic review, meta-analysis |
-| 2 | randomised trial |
-| 3 | cohort or case-control study |
-| 4 | case series, expert opinion |
-
-A claim is only as strong as its weakest cited tier: one vendor blog under a systematic review makes the sentence vendor-grade.
-
-## fact check worksheet
-
-| claim | source | date | method | verdict |
+| claim (illustrative format) | source | date | method | verdict |
 | --- | --- | --- | --- | --- |
-| dbt used by 40% of data teams | vendor survey, n=412 | 2024-06 | self-reported, vendor-run | weak |
-| pandas 2.0 added the arrow backend | pandas 2.0.0 release notes | 2023-04 | primary | confirmed |
-| median query 3x faster | benchmark, one machine | 2024-02 | not replicated | unverified |
-| GDPR fines capped at 4% of turnover | regulation art. 83 | 2016-04 | primary legal text | confirmed |
-| incremental models cut cost 70% | vendor blog, no data | 2025-01 | no method | reject |
+| "X reduces Y by Z%" | trial report, n stated | year | randomized, preregistered | confirmed |
+| "X is used by most teams" | vendor survey | year | self-reported, vendor-run | weak |
+| "median speedup is 3x" | one benchmark, one machine | year | not replicated | unverified |
+| a statistic with no source | blog post | year | none given | rejected |
 
-- Verdicts: confirmed, weak, unverified, reject. Each verdict states why in the method column.
-- A vendor survey is weak evidence about its own product, whatever the n.
-- A single-machine benchmark is unverified until a second party reproduces it.
-- "No method" is a reject, not an unverified: there is nothing to check.
-## research index
+A vendor's survey is weak evidence about its own product regardless of sample size. A benchmark is unverified until reproduced. "No method" cannot be checked, so it is rejected, not merely unverified.
 
-| topic | the rule that matters |
-| --- | --- |
-| Scientific method and math | Hypothesis, operational definition, test, result; a claim with no falsifier is not a finding. |
-| Falsification | State what result would prove the claim wrong before running the test; after the fact, every result fits. |
-| Verification | Re-run the analysis from the raw data; a number that cannot be reproduced is a claim, not a finding. |
-| Transcripts | Time-stamped, speaker-labelled, verbatim; a cleaned quote is a paraphrase and must be cited as one. |
-| Management | One source list with ids, one notes file per source, a decision log for what was excluded and why. |
-| Domain science | Field conventions differ: effect sizes in psychology, confidence intervals in medicine, error bars in physics. Name the field's standard. |
-| Papers and academic writing | Abstract states the result, not the plan; a paper without a limitations section reads as advocacy. |
-| Discovery | Search the citation graph both ways: what this cites, and what cites this. |
-| Conversion | Units and currencies stated at the point of use; a table mixing them without a column is unreadable. |
-| Learning | Retrieval practice beats re-reading; a summary written from memory exposes the gap. |
-| Debate and reflection | Steelman the other position before rebutting; a rebuttal of a weak version is a straw man. |
+## quoting and paraphrasing
+
+- Quote only when the exact wording matters (definitions, legal text, a notable statement). Keep quotes short, verbatim, in quotation marks, with a locator. Do not alter wording inside quotation marks; mark omissions and insertions.
+- Otherwise paraphrase in your own words and still cite. Close mirroring of sentence structure is not paraphrase.
+- Do not reproduce long passages, full articles, lyrics or poems; summarize and point to the source.
+- A quote you have not seen in the source text (only remembered) is not cited as a quote.
+- Attribute secondary reports as such ("as cited in").
+
+## citing
+
+Match the requested style, and use one style per document. Examples:
+
+```
+APA 7:  Author, A. A. (2024). Title of the work. Journal Name, 12(3), 45-67. https://doi.org/10.xxxx/yyyy
+BibTeX: @article{author2024title, author={Author, A.}, title={Title of the work}, journal={Journal Name}, year={2024}, doi={10.xxxx/yyyy}}
+```
+
+- Include a page, section or timestamp for direct quotes: (Author, 2024, p. 46).
+- Prefer the DOI or a stable URL to a landing page; replace dead links with archived copies and say so.
+- Include the retrieval date for pages that change.
+- Cite only what you read. If you rely on a source you could not open, cite the thing you did read that reports it.
+- Verify each reference exists (DOI resolves, title and authors match) before listing it.
+
+## numbers and units
+
+State units, currencies and reference years at the point of use, and convert deliberately. Percent versus percentage points, relative versus absolute risk, and mean versus median are common sources of misreading; say which. Show denominators. Re-derive calculations, preferably with code, rather than trusting a number in a source or in memory.
+
+## time-sensitive facts
+
+Search for the current value; report the as-of date and source; note when it was last updated. For laws and regulations, cite the current official text and jurisdiction. For software, cite the version and its documentation.

@@ -1,0 +1,1 @@
+Run: python3 prose_lint.py before.md ; python3 prose_lint.py after.md. before.md is an illustrative machine-style paragraph written for this example, not captured model output. The linter is an editing aid, not an AI detector.

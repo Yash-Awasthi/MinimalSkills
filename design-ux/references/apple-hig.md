@@ -1,67 +1,59 @@
 # apple-hig
 
-Load for iOS, iPadOS, macOS, watchOS, tvOS or visionOS surfaces.
+Load for iOS, iPadOS, macOS, watchOS, tvOS or visionOS surfaces. Apple's design language and components change with major OS releases (for example the Liquid Glass material introduced across the 2025 releases). Use system components and semantic styles so apps pick up updates automatically, and read the current Human Interface Guidelines for the OS version you target before relying on any detail here.
 
 ## platform fit
 
 | platform | primary input | layout default |
 | --- | --- | --- |
 | iOS | touch, one hand | tab bar, stack navigation |
-| iPadOS | touch, pointer, keyboard | sidebar plus detail |
+| iPadOS | touch, pointer, keyboard | sidebar plus detail, multitasking windows |
 | macOS | pointer, keyboard | toolbar, menu bar, resizable windows |
 | watchOS | glance, crown | vertical pages, one action |
-| tvOS | focus, remote | focus-driven grid |
-| visionOS | gaze and hands | spatial windows, depth |
+| tvOS | focus engine, remote | focus-driven grid |
+| visionOS | eyes and hands | spatial windows with depth |
 
-An iOS layout ported to macOS keeps 44pt targets and no menu bar, so the window resizes wrong and the commands a mac user expects are absent.
+A direct iOS port to macOS keeps touch-sized targets and lacks the menu bar, keyboard shortcuts and window behavior Mac users expect. Adapt, do not scale.
 
 ## navigation
 
-- Tab bar 2-5 items, top level only.
-- Stack navigation pushes detail. A modal is for a task with a clear start and end.
-- Back must be predictable: one gesture, one button, same result.
-- Deep links resolve to the same screen as the in-app path.
+- Tab bar for top-level destinations (a handful, five at most on iPhone); stack navigation pushes detail; modals and sheets are for self-contained tasks with a clear end.
+- Back behavior must be predictable and the swipe-back gesture must not be broken.
+- Deep links resolve to the same screen as in-app navigation.
+- On iPad and Mac prefer sidebar navigation and support multiple windows, keyboard shortcuts and drag and drop.
 
 ## controls
 
 | control | use |
 | --- | --- |
-| button | one primary action per screen |
-| segmented control | 2-5 mutually exclusive views |
-| toggle | immediate effect, no save |
-| stepper | small numeric adjustment |
-| sheet | task with a clear end |
+| button | one primary action per view; destructive actions styled and confirmed |
+| segmented control | a few mutually exclusive views |
+| toggle | immediate effect with no save step |
+| picker, menu | selection from a list; menus for secondary actions |
+| sheet | a focused task with a clear end |
 
-Minimum hit target 44x44 points on touch platforms.
+Minimum touch target 44x44 points. Use standard controls so behavior, accessibility and updates come for free.
 
 ## typography
 
-- Use the system font (SF Pro) unless the brand font ships every weight and supports Dynamic Type; a partial family falls back to tofu at the accessibility sizes.
-- Dynamic Type: support the accessibility sizes, test at 200%.
-- Never set body text below 11pt.
+Prefer the system font and text styles; they support Dynamic Type automatically. Test the largest accessibility sizes and layouts that must reflow (stack vertically, avoid fixed heights). Do not set body text below the platform minimum (about 11pt). A custom font needs every weight used and must scale with Dynamic Type.
 
-## color and materials
+## color, materials and appearance
 
-- Semantic colors adapt to appearance and accessibility settings.
-- Test both appearances, plus increased contrast.
-- Materials convey hierarchy; a material on a material loses depth.
+Use semantic colors that adapt to light and dark, increased contrast and accessibility settings. Test every appearance and Increase Contrast, Reduce Transparency and Reduce Motion. Materials and translucency convey hierarchy; keep text legible over them and do not stack material on material. Respect the user's tint and system accent where appropriate.
 
-## motion
+## motion and haptics
 
-- Transitions explain a spatial change, not decorate it.
-- Respect Reduce Motion: cross-fade instead of zoom.
-- Fire haptics on a completed destructive action or a selection change, not on every tap; a tap that always buzzes reads as a bug.
+Transitions explain spatial change. Honor Reduce Motion with cross-fades. Use haptics for meaningful feedback (completion, selection change, warning), not every tap.
 
 ## accessibility
 
-- Every image has a label or is marked decorative.
-- VoiceOver order matches the visual order.
-- Support Switch Control and full keyboard access.
-- Test with the accessibility inspector, not by reading the code.
+Labels and traits for all controls and meaningful images; VoiceOver order matches visual order; support Dynamic Type, Voice Control, Switch Control and full keyboard access; avoid conveying information by color alone. Test with the Accessibility Inspector and a real screen reader pass, not code reading.
+
+## privacy and permissions
+
+Ask for permission in context with a clear purpose string; support limited access options (such as limited photo library access); explain what changes if the user declines; provide Sign in with Apple where third-party sign-in rules require it; disclose data practices accurately.
 
 ## review
 
-1. Run on the smallest and largest supported device.
-2. Rotate, and check the layout at each orientation.
-3. Turn on the largest text size and check truncation.
-4. Check the empty, loading and error states.
+Run on the smallest and largest supported devices, in both orientations (where supported), with the largest text size, dark mode, Reduce Motion and VoiceOver. Check empty, loading and error states, and interruption handling (calls, backgrounding, low power mode).

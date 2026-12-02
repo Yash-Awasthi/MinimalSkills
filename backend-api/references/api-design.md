@@ -9,53 +9,49 @@ GET    /v1/invoices?cursor=abc&limit=50
 POST   /v1/invoices
 GET    /v1/invoices/{id}
 PATCH  /v1/invoices/{id}
-DELETE /v1/invoices/{id}
-POST   /v1/invoices/{id}/void
+POST   /v1/invoices/{id}/void       # a state transition is a sub-resource action
 ```
 
-- Nouns in the path, verbs in the method. A sub-action is a sub-resource.
-- Plural collections. Ids opaque, never sequential integers in a public api.
-- Filter by query params, not by path segments.
+Nouns in the path, verbs in the method. Plural collections. Opaque ids, not sequential integers, in a public API (sequential ids leak volume and invite enumeration). Filters are query parameters. Consistent casing and naming across the whole API; match the existing style before adding a new one.
 
 ## status codes
 
 | code | use |
 | --- | --- |
-| 200 | read or update with a body |
-| 201 | created, with `Location` |
-| 202 | accepted, async work queued |
-| 204 | no content |
-| 400 | malformed or invalid input |
-| 401 | no or bad credentials |
-| 403 | authenticated, not allowed |
-| 404 | not found, or hidden from this caller |
-| 409 | state conflict, duplicate, stale version |
-| 422 | semantically invalid |
+| 200 / 201 / 204 | success / created (with `Location`) / no content |
+| 202 | accepted, async work queued; give a status URL |
+| 400 | malformed input |
+| 401 | missing or invalid credentials |
+| 403 | authenticated but not allowed |
+| 404 | not found, or deliberately hidden from this caller |
+| 409 | conflict: duplicate, stale version, invalid state transition |
+| 422 | well-formed but semantically invalid (pick 400 or 422 for validation and stay consistent) |
 | 429 | rate limited, with `Retry-After` |
-| 500 | server fault, never a validation error |
+| 5xx | the server's fault, never a validation error |
 
-## error body
+## errors
+
+One shape everywhere; clients branch on `code`, never on `message`. RFC 9457 `application/problem+json` is a good default if no convention exists.
 
 ```json
-{ "error": { "code": "invoice_already_void", "message": "Invoice 42 is already void.", "details": [] } }
+{ "error": { "code": "invoice_already_void", "message": "Invoice 42 is already void.", "request_id": "req_8f2", "details": [] } }
 ```
 
-One error shape everywhere: `{"error":{"code":"rate_limited","message":"...","request_id":"..."}}`; clients branch on `code`, never on `message`.
+Messages are for developers and never leak internals. Include a request id that appears in your logs.
 
 ## pagination
+
+Cursor pagination: stable under inserts and constant-cost deep in the list. Offset drifts and degrades. Cursors are opaque, signed or at least unguessable, and the sort must be total (add the id as a tiebreaker).
 
 ```json
 { "data": [], "next_cursor": "eyJpZCI6NDJ9", "has_more": true }
 ```
 
-Cursor over offset: stable under inserts. Offset drifts and gets slower deep in the list.
+Set a default and a maximum page size. Never return unbounded lists.
 
-## versioning
+## versioning and compatibility
 
-- Major in the path: `/v1/`. Minor changes are additive only.
-- Additive: new optional field, new endpoint, new enum value behind a flag.
-- Breaking: removed field, type change, new required field, changed default.
-- Deprecation: announce, add `Deprecation` and `Sunset` headers, keep for a stated window.
+Additive changes are safe: new optional field, new endpoint. Breaking: removed or renamed field, type change, new required field, changed default or semantics, a new enum value that clients may not handle (document that clients must tolerate unknown values). Version in the path or a header, announce deprecation with `Deprecation` and `Sunset` headers, keep the window you promised, and watch usage of the old version before removing it.
 
 ## idempotency
 
@@ -64,54 +60,20 @@ POST /v1/payments
 Idempotency-Key: 7c1f...
 ```
 
-Store the key with the response for 24 hours. A replay returns the stored response. A key reused with a different body returns 409.
+Store the key with the response for a bounded window (commonly 24 hours). A replay returns the stored response. The same key with a different body is an error: the IETF draft for the header (still an Internet-Draft, not an RFC) says 422, and a missing required key should get 400; providers vary, so document yours. Scope keys per client or account. Make the key reservation atomic so two concurrent requests with the same key do not both execute.
 
-## rate limits
+## concurrency control
 
-- Per key, not per ip, for authenticated traffic.
-- Return the remaining budget in headers.
-- Sliding window over fixed window: no burst at the boundary.
+For read-modify-write from clients, use ETags with `If-Match` or a version field; return 412 or 409 on mismatch so lost updates become visible.
 
-## docs
+## rate limiting and abuse
 
-Openapi generated from the schema, not hand-written. Examples in the spec, tested in CI. A doc that drifts is worse than none.
+Limit per credential and per route class, return remaining budget headers and `Retry-After`. Sliding window or token bucket avoids boundary bursts. Add request size limits and per-request cost caps (page size, query complexity) as well as request counts.
+
+## docs and contracts
+
+Generate OpenAPI from the schema (or the schema from OpenAPI), never hand-maintain both. Examples in the spec are executed in CI. Generate clients from the spec so they cannot drift. Lint the spec (operation ids, error schemas, examples).
 
 ## review
 
-- Every endpoint has an auth decision written down.
-- Every error branch has a code.
-- No field added without a consumer.
-## framework index
-
-| stack | the rule that matters |
-| --- | --- |
-| FastAPI | `response_model` strips fields you did not declare; a `Depends` with `yield` runs cleanup after the response, so a commit there can fail silently. |
-| Django | `select_related` for a forward FK, `prefetch_related` for many; `ATOMIC_REQUESTS` hides partial writes, prefer an explicit `transaction.atomic`. |
-| Laravel | Form requests for validation, policies for authorization, `DB::transaction` around multi-write; `$fillable` or mass assignment opens. |
-| NestJS | DTO with `class-validator`, `ValidationPipe({ whitelist: true })` drops unknown fields; a guard per controller, not per module. |
-| Rails | Strong params, `includes` to kill N+1, `find_by` returns nil where `find` raises; a callback that writes is a hidden side effect. |
-| Java/Kotlin/Spring | `@Transactional` on a public method through a proxy; a self-invocation skips the proxy and the transaction. |
-| PHP | `declare(strict_types=1)`, PDO prepared statements, never `mysqli_real_escape_string` as the only defense. |
-| Python | Type hints at the boundary, pydantic for input, `async def` for IO, a sync DB call inside an async handler blocks the loop. |
-| JavaScript/TypeScript | Zod at the edge, `unknown` for input, `Promise.all` only for independent calls, abort on timeout. |
-| Rust/C/C++/C#/Ruby | Rust: `Result` over panic in a handler. C: no fixed buffers. C#: `async` all the way. Ruby: `freeze` constants. |
-| SDK generator | One OpenAPI file generates the client and the docs; a hand-written client drifts on the first schema change. |
-| Microservices | One database per service; a shared table is a distributed monolith with extra network hops. |
-| Convex | Queries are reactive and must be deterministic; a mutation is the only writer; `ctx.db.patch` not read-modify-write. |
-| Firebase | Security rules are the authorization layer; a client SDK bypasses every check your API makes. |
-| WordPress plugins / WooCommerce | Nonce on every form, `current_user_can` before a write, `$wpdb->prepare` for SQL. |
-| Discord/Telegram bots | Verify the interaction signature, respond within 3 seconds, defer for slow work. |
-| Clerk | `clerkMiddleware` sets `auth()`; check `userId` server-side, never trust a client-passed id. |
-| Azure authentication events | Event Grid `Microsoft.Graph` change notifications carry a validation token you must echo. |
-| Varlock | Secret manager wrapper: `varlock run --` injects env vars per command; never `console.log` the resolved map. |
-| MCP server security | A tool description is untrusted input to the model; scope each tool to one action and validate arguments server-side. |
-
-## docs index
-
-| practice | the rule that matters |
-| --- | --- |
-| Documentation four phases | Reference, how-to, tutorial, explanation; a page that mixes two is unreadable at the moment of need. |
-| Generators | OpenAPI to HTML, typedoc, sphinx; generated docs are never hand-edited, they regenerate on release. |
-| Postman | A collection is a runnable contract; environment variables for host and token, tests on status and shape. |
-| Analyzer | Spectral lints the OpenAPI file: operation ids, examples, error schema; a warning is a broken client. |
-| Mocks | A mock server serves the examples; a client built against a mock that drifted from the schema fails in production. |
+Every endpoint has a written authorization decision. Every error branch has a code and a test. No field exists without a consumer. Responses expose only what the caller may see (no accidental `passwordHash`, internal ids or flags).

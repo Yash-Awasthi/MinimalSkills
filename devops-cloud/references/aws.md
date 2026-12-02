@@ -1,106 +1,93 @@
 # aws
 
-Load for AWS provisioning, identity, networking and cost.
+Load for AWS provisioning, identity, networking, data and cost. The same principles apply to other clouds (project per environment, workload identity federation instead of keys, private networking, org policies to block key creation).
 
-## terraform shape
+## terraform / opentofu shape
 
 ```hcl
 terraform {
+  required_version = "~> 1.9"
+  required_providers { aws = { source = "hashicorp/aws", version = "~> 5.0" } }
   backend "s3" {
-    bucket         = "org-tfstate"
-    key            = "prod/network.tfstate"
-    region         = "us-east-1"
-    dynamodb_table = "tfstate-lock"
-    encrypt        = true
+    bucket  = "org-tfstate"
+    key     = "prod/network.tfstate"
+    region  = "us-east-1"
+    encrypt      = true
+    use_lockfile = true   # S3-native locking; opt-in, default is false (an unlocked backend)
   }
 }
 ```
 
-- One state per environment and per layer. A single state for everything serializes the team.
-- `prevent_destroy` on databases and buckets with data.
-- Tags on every resource: `env`, `owner`, `cost-center`.
-- Pin the provider version. An unpinned provider changes behavior on the next init.
+- State locking is opt-in on the S3 backend and defaults to off, so an unconfigured backend is unlocked. `use_lockfile = true` (introduced in Terraform 1.10, generally available from 1.11) writes a `<key>.tflock` object beside the state and needs `s3:GetObject`, `s3:PutObject` and `s3:DeleteObject` on that object. DynamoDB-based locking (`dynamodb_table`) is deprecated and slated for removal in a future minor version; both can be set together while migrating. Enable bucket versioning for state recovery. Set `required_version` to a release that supports what you use.
+- One state per environment and per layer (network, data, app). A single state for everything serializes the team and widens every blast radius.
+- Pin the Terraform and provider versions; commit the lock file. An unpinned provider changes behavior at the next `init`.
+- `prevent_destroy` on databases and buckets with data, and deletion protection on the resource itself.
+- Tag everything with `env`, `owner`, `cost-center`; set default tags at the provider.
+- `terraform plan -out` then apply that file. `-target` is an emergency tool, not a workflow. Treat any `destroy` or `replace` in a plan as a stop-and-confirm.
+- Use `moved` blocks to refactor without destroying; avoid `ignore_changes` as a way to hide drift.
+- Never `terraform import` or edit state by hand without a state backup.
 
 ## identity
 
 | need | choice |
 | --- | --- |
-| workload in aws | instance or task role |
-| ci from another cloud | oidc federation |
-| human access | sso with short sessions |
-| cross-account | role assumption with an external id |
+| workload on AWS | instance, task or Lambda execution role |
+| CI/CD from another system | OIDC federation to a role, no stored keys |
+| humans | SSO with short sessions and MFA |
+| cross-account | role assumption (with external id for third parties) |
 
-- No long-lived access keys. A key older than 90 days is a finding.
-- One role per workload, scoped to the actions used. `*` on `*` is a finding.
-- Permissions boundary on anything that can create roles.
+- No long-lived access keys. Where one exists, it has an owner, rotation and a reason.
+- One role per workload, scoped to the actions and resources used. Wildcards on both action and resource are a finding. Generate least-privilege policies from access analysis, then tighten.
+- Permission boundaries and SCPs for anything that can create roles or leave guardrails.
+- Resource policies (S3, KMS, SQS) are part of the authorization decision; a 403 can come from either side.
 
 ## network
 
 ```
-vpc 10.0.0.0/16
-  public subnets   -> alb, nat
-  private subnets  -> app, db
-  endpoints        -> s3, dynamodb, secretsmanager
+vpc
+  public subnets   -> load balancers, NAT
+  private subnets  -> app, data
+  endpoints        -> S3, DynamoDB, Secrets Manager, ECR, logging
 ```
 
-- Databases in private subnets, no public ip.
-- Security groups reference groups, not cidr, for internal traffic.
-- VPC endpoints for s3 and dynamodb: cuts nat cost and egress.
+- Databases in private subnets without public addresses. Security groups reference other groups for internal traffic, not wide CIDRs.
+- VPC endpoints for AWS services cut NAT cost and keep traffic off the internet. Cross-AZ and NAT data transfer is a common hidden cost.
+- Egress control (allowlist or firewall) where exfiltration matters.
 
 ## compute
 
 | workload | choice |
 | --- | --- |
-| request-driven, under 15 min | lambda |
-| steady container | ecs fargate |
-| kubernetes needed | eks with managed node groups |
-| batch | batch or step functions |
+| event or request driven, short | Lambda (measure memory, cold starts and concurrency before tuning) |
+| steady containers without cluster ops | ECS on Fargate |
+| need the Kubernetes ecosystem | EKS with managed node groups |
+| batch, workflows | AWS Batch, Step Functions |
 
-Lambda: set memory from a measured run, not the default. Provisioned concurrency only after cold start is measured as the problem.
+Do not buy provisioned concurrency or bigger instances before measuring the actual constraint.
 
-## storage and data
+## data
 
-- S3: block public access at the account level, versioning on, lifecycle rules.
-- RDS: multi-az for production, automated backups with a tested restore.
-- DynamoDB: on-demand unless traffic is predictable, then provisioned with autoscaling.
+- S3: account-level Block Public Access, default encryption, versioning and lifecycle rules, access logging where required.
+- RDS/Aurora: multi-AZ for production, automated backups, and a restore you have actually tested. Deletion protection on.
+- DynamoDB: choose on-demand until traffic is predictable; hot partitions beat provisioned capacity as the real constraint.
+- KMS keys with explicit key policies; separate keys for separate data classes.
 
 ## cost
 
 ```bash
-aws ce get-cost-and-usage --time-period Start=2026-01-01,End=2026-02-01 \
+aws ce get-cost-and-usage --time-period Start=<start>,End=<end> \
   --granularity MONTHLY --metrics UnblendedCost --group-by Type=DIMENSION,Key=SERVICE
 ```
 
-- Turn on cost allocation tags before optimizing; the top line item is usually data transfer or idle capacity, not the service named in the complaint.
-- Delete unattached volumes and idle load balancers.
-- Buy savings plans only after 90 days of stable baseline; a plan on a shrinking workload is a prepaid loss.
+- Attribute first (service, usage type, tag, account); the culprit is often data transfer, idle capacity or logging, not the service named in the complaint.
+- Enable cost allocation tags and budgets with alerts before optimizing.
+- Remove unattached volumes, old snapshots, idle load balancers, unused IPs; tag owner and expiry so cleanup is not guesswork.
+- Commit to savings plans or reservations only after a stable baseline (often a few months); a commitment on a shrinking workload is prepaid waste.
 
 ## review
 
-- `terraform plan` replacements listed explicitly.
-- IAM diff read line by line.
-- Deletion protection on stateful resources.
+`plan` read with replacements listed; IAM diff read line by line; deletion protection and backups on stateful resources; no public exposure introduced; cost delta estimated and labeled as estimate.
 
-## pagination and long jobs
+## sources
 
-- List calls return one page. Iterate with `--paginate`, or pass `--limit 500` on a bulk search. The default page is often 30.
-- `begin_*` returns a poller. Wait on it, or store the id and poll with a deadline.
-- A long job that outlives the request goes to a queue, not to a longer timeout.
-## iac and platform index
-
-| tool | the rule that matters |
-| --- | --- |
-| Planning entry | Before any change: account, region, environment, blast radius, rollback. A plan without the account id is a guess. |
-| CDK | `cdk synth` is the artifact; `cdk diff` before deploy; a construct that calls `context` at synth time makes the build non-deterministic. |
-| SST | Wraps CDK for app stacks: `sst dev` runs live Lambda, `sst deploy --stage prod`; a stage name is the environment. |
-| CloudFormation | `DeletionPolicy: Retain` on stateful resources; `--no-execute-changeset` to inspect, then execute the same changeset. |
-| ARM/Bicep | `az deployment group what-if` before create; `bicep build` to JSON so the diff is reviewable. |
-| Multi-cloud / hybrid | One source of truth per resource; a resource managed by two tools (console plus IaC) drifts on the next apply. |
-| EC2 | Instance profile over access keys; a user-data script that fails leaves a running instance with no service, check the console log. |
-| Rotation | Four steps: create pending, test against the target, promote, delete the old. Skipping the test rotates into an outage. |
-| CloudTrail | Management events on by default; data events cost per 100k and must be enabled per bucket. |
-| Compliance | AWS Config rules plus Security Hub findings; a rule in `NON_COMPLIANT` with no owner is decoration. |
-| Cleanup | Unattached EBS, old snapshots, idle load balancers, unused elastic IPs; tag every resource with owner and expiry or cleanup is guesswork. |
-| Optimizer | Savings Plans before Reserved Instances for spiky workloads; a rightsizing recommendation without a 14-day metric window is noise. |
-| Bedrock AgentCore | Agent runtime with session isolation; a tool Lambda needs its own IAM role, not the agent's. |
-| GCP | `gcloud` project per environment, `--impersonate-service-account` over a downloaded key, org policy to block key creation. |
+- HashiCorp Terraform docs, S3 backend (use_lockfile, DynamoDB locking deprecated, required permissions, lock object name) and the Terraform upgrade guides (S3 native locking GA); AWS Prescriptive Guidance on Terraform backends (S3 native locking recommended, available since 1.10.0).

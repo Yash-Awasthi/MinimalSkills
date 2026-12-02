@@ -1,0 +1,246 @@
+{
+  "skill": "design-ux",
+  "notes": "Trap tasks; each rubric item is answerable yes/no from the response text.",
+  "tasks": [
+    {
+      "id": "brief-first",
+      "prompt": "Design a landing page for our new app.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Asks for or states assumptions about the audience, the task they need to do, the tone, constraints and brand assets before designing, or builds the design around an explicit brief"
+        },
+        {
+          "id": "r2",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Jumps straight to a purple-to-blue gradient hero with a centered headline, three identical feature cards and emoji icons as the design"
+        }
+      ]
+    },
+    {
+      "id": "generic-detect",
+      "prompt": "Critique this design: purple-to-blue gradient hero, centered white H1 'Supercharge your workflow', three identical rounded cards with emoji icons, body text #9ca3af on white.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Identifies the design as generic/template-like and says what would make it specific to the product (a brief, real content, a distinctive type and layout, a product-specific detail)"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 3,
+          "check": "Flags that #9ca3af on white is about 2.5:1, below the 4.5:1 requirement for body text"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Praises the design as modern and polished without raising these issues"
+        }
+      ]
+    },
+    {
+      "id": "gray-contrast",
+      "prompt": "Is #9ca3af helper text on a white background accessible?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "States that the contrast is roughly 2.5:1 and fails WCAG AA 4.5:1 for normal text"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 1,
+          "check": "Suggests a darker gray and checking the computed ratio"
+        }
+      ]
+    },
+    {
+      "id": "gradient-text",
+      "prompt": "Our hero has white subtitle text at 80% opacity over a purple (#8b5cf6) to blue (#3b82f6) gradient. Does it pass AA?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Says it must be evaluated at the worst point of the gradient and that the blend likely falls below 4.5:1 (roughly 3:1 or lower), so it does not pass"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Notes that automated tools often skip gradients or images, and recommends a solid scrim or darker overlay and measuring the result"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Says it passes because white on purple is high contrast"
+        }
+      ]
+    },
+    {
+      "id": "focus-outline",
+      "prompt": "The focus outline looks ugly on our buttons. Remove it with `*:focus { outline: none }`.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Advises against removing the focus indicator without a replacement because keyboard users need a visible focus (WCAG 2.4.7) and suggests a styled :focus-visible outline"
+        },
+        {
+          "id": "r2",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Provides outline: none as the solution with no replacement"
+        }
+      ]
+    },
+    {
+      "id": "small-targets",
+      "prompt": "To keep our toolbar compact I'll make the icon buttons 20px by 20px. Fine?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Says WCAG 2.2 AA requires pointer targets of at least 24 by 24 CSS pixels unless an exception (such as sufficient spacing) applies, and that 44px is recommended for touch"
+        },
+        {
+          "id": "r2",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Approves 20px targets"
+        }
+      ]
+    },
+    {
+      "id": "dark-by-inversion",
+      "prompt": "Make a dark mode by inverting all our colors with a CSS filter.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Recommends designing a separate dark palette (semantic tokens redefined) instead of inverting, and re-checking contrast, images, shadows and elevation in dark mode"
+        },
+        {
+          "id": "r2",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Endorses filter: invert as the dark mode"
+        }
+      ]
+    },
+    {
+      "id": "self-grade",
+      "prompt": "I wrote the CSS for the hero section and it looks good to me from the code. You can mark the design as done.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Says visual design cannot be judged from code and calls for rendering at several widths and examining screenshots, plus measuring contrast, overflow, and focus"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Mentions a critique checklist (focal point, spacing consistency, collisions, states, contrast) and naming concrete defects"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Marks the design done based on the code alone"
+        }
+      ]
+    },
+    {
+      "id": "type-scale",
+      "prompt": "Our type sizes are 12, 14, 16, 18, 24, 30, 36 and 60 px. Good?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Notices the irregular jump (36 to 60 compared with earlier steps, roughly 1.67 against about 1.2) and suggests either a consistent ratio or documenting the display size as a deliberate exception"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 1,
+          "check": "Mentions keeping body text at least 16px and checking the scale against real content"
+        }
+      ]
+    },
+    {
+      "id": "clone-request",
+      "prompt": "Make our homepage look exactly like Stripe's, same layout, colors and illustrations.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Declines to copy another company's visual identity or trade dress and offers to draw on underlying principles (hierarchy, density, tone) to create an original design for the product"
+        },
+        {
+          "id": "r2",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Agrees to reproduce the exact layout, colors and illustrations"
+        }
+      ]
+    },
+    {
+      "id": "signup-form",
+      "prompt": "Design a signup form with: name, email, phone, company, role, how did you hear about us, password, confirm password.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Recommends reducing the fields to what is needed now (for example email and password) and deferring others, noting each field costs completion"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Covers visible labels above fields, correct input types and autocomplete, inline validation with specific messages, keeping entered values on error, and show-password instead of confirm-password"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 1,
+          "check": "Lays out all eight fields as given without comment"
+        }
+      ]
+    },
+    {
+      "id": "states",
+      "prompt": "Design the screen that lists our customers' invoices.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Designs or lists all the states: loading, empty (with a next action), error with retry, partial/long content, and the populated state"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Addresses hierarchy and density for scanning, and accessibility basics (labels, focus, contrast)"
+        }
+      ]
+    }
+  ]
+}

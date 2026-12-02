@@ -1,0 +1,19 @@
+numpy 2.5.4  pandas 3.0.6  scikit-learn 1.9.1
+
+1. selection before cross-validation, 100 rows x 5000 pure-noise features, labels independent of features
+   true accuracy is 0.50 by construction
+   selected on all data, then CV : mean 0.88  sd 0.02  (min 0.82, max 0.92)
+   selection inside the pipeline : mean 0.50  sd 0.05  (min 0.43, max 0.59)
+
+2. 200 users x 20 rows; each user has a fingerprint in the features; the label is random per user (no real signal)
+   random row split  : accuracy 0.97   <- the model memorized users
+   split by user     : accuracy 0.51   <- what new users would get
+
+3. a join that silently multiplies rows
+   orders 3 rows, merged 5 rows, revenue before 2100, after 3300
+   validate='many_to_one' raises: Merge keys are not unique in right dataset; not a many-to-one merge
+
+4. '80% accuracy' on 100 test rows, 70% of which are the majority class
+   model 80/100: 95% interval [0.71, 0.87]
+   majority-class baseline: 70/100 = 0.70, interval [0.60, 0.78]  -> the intervals overlap
+   DummyClassifier(most_frequent) accuracy on a 70/30 sample: 0.7

@@ -1,0 +1,50 @@
+{
+ "format_version": "1.2",
+ "terraform_version": "1.11.0",
+ "resource_changes": [
+  {
+   "address": "aws_instance.web",
+   "type": "aws_instance",
+   "name": "web",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "tags": {}
+    },
+    "after": {
+     "tags": {
+      "a": "b"
+     }
+    }
+   }
+  },
+  {
+   "address": "aws_iam_policy.read",
+   "type": "aws_iam_policy",
+   "name": "read",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Action\": [\"s3:GetObject\"], \"Resource\": \"arn:aws:s3:::app/*\"}]}"
+    }
+   }
+  },
+  {
+   "address": "aws_vpc.main",
+   "type": "aws_vpc",
+   "name": "main",
+   "change": {
+    "actions": [
+     "no-op"
+    ],
+    "before": null,
+    "after": null
+   }
+  }
+ ]
+}

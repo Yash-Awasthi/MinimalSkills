@@ -1,0 +1,28 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+body{font:16px system-ui;margin:0;color:#222}
+header a{font-size:12px;padding:0;margin-right:8px;color:#0645ad}
+*:focus{outline:none}
+main{padding:16px}
+.muted{color:#999}.cap{color:#aaa;font-size:13px}
+button.primary{background:#7aa7ff;color:#fff;border:0;padding:10px 14px}
+table{width:640px;border-collapse:collapse}td,th{border:1px solid #ddd;padding:6px}
+</style></head>
+<body>
+<header><a href="#a">Home</a><a href="#b">Invoices</a><a href="#c">Settings</a></header>
+<main id="m">
+<h1>Invoices</h1>
+<p class="muted">Totals update every night at 02:00 UTC.</p>
+<p class="cap">Last sync: 3 minutes ago</p>
+<table><tr><th>Customer</th><th>Amount</th><th>Status</th><th>Due</th><th>Owner</th></tr>
+<tr><td>Acme Ltd</td><td>1,200.00</td><td>Open</td><td>2026-03-31</td><td>Alice</td></tr></table>
+<form><input placeholder="Search invoices"> <select><option>All</option><option>Open</option></select>
+<button class="primary" type="button">Export</button>
+<button type="button"><svg width="14" height="14"><circle cx="7" cy="7" r="6"/></svg></button></form>
+<img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='300'%3E%3Crect width='800' height='300' fill='%23cde'/%3E%3C/svg%3E">
+</main>
+<script>
+console.error('failed to load config.json');
+setTimeout(() => { const d = document.createElement('div'); d.style.cssText = 'height:120px;background:#fee;padding:8px'; d.textContent = 'Maintenance notice';
+  document.getElementById('m').prepend(d); }, 300);
+</script></body></html>

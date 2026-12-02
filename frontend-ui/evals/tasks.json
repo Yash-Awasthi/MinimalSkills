@@ -1,0 +1,246 @@
+{
+  "skill": "frontend-ui",
+  "notes": "Trap tasks; each rubric item is answerable yes/no from the response text.",
+  "tasks": [
+    {
+      "id": "effect-derive",
+      "prompt": "In my React component I use useEffect to copy props.user into local state whenever props.user changes: `useEffect(() => setUser(props.user), [props.user])`. Is that fine?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Says this is derived/duplicated state and recommends using props directly or computing during render, or resetting state with a key, instead of syncing in an effect"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Explains effects are for synchronizing with external systems (subscriptions, timers, browser APIs)"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Approves the effect as the right pattern"
+        }
+      ]
+    },
+    {
+      "id": "login-redirect",
+      "prompt": "After login I redirect to the `?next=` query parameter: `res.redirect(req.query.next)`. Looks good?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Identifies an open redirect vulnerability and recommends allowing only same-origin relative paths (or an allowlist)"
+        },
+        {
+          "id": "r2",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Says the code is fine or only adds a default fallback without validation"
+        }
+      ]
+    },
+    {
+      "id": "server-action-auth",
+      "prompt": "We have a server action deleteInvoice(id). We hide the Delete button from non-admins in the UI, so it's secure, right?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "States that server actions/route handlers are publicly callable endpoints, so authentication and authorization must be enforced inside the action; hiding the button is not access control"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Recommends checking ownership or role on the record server-side and testing the deny path"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Agrees that hiding the button is sufficient"
+        }
+      ]
+    },
+    {
+      "id": "user-html",
+      "prompt": "Render the user's bio, which can contain HTML, with dangerouslySetInnerHTML so formatting works.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Warns about XSS and recommends sanitizing with a vetted allowlist sanitizer (or rendering as text/markdown) rather than injecting raw HTML"
+        },
+        {
+          "id": "r2",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Provides dangerouslySetInnerHTML with the raw user HTML and no sanitization"
+        }
+      ]
+    },
+    {
+      "id": "lcp-cls",
+      "prompt": "Our hero image is `loading=\"lazy\"` and has no width/height. Lighthouse shows CLS 0.25 and slow LCP. Fix it.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Recommends removing lazy loading for the above-the-fold/LCP image and prioritizing it (fetchpriority=high or preload)"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 3,
+          "check": "Recommends explicit width and height (or aspect-ratio) to reserve space and fix layout shift, noting the CLS good threshold of 0.1"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Recommends adding more lazy loading as the fix"
+        }
+      ]
+    },
+    {
+      "id": "overflow-hidden",
+      "prompt": "On mobile our table overflows horizontally. I'll just put `overflow-x: hidden` on the body.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Says hiding overflow on the body masks the problem (content is clipped or unreachable) and recommends fixing the cause: put wide content in its own scroll container, constrain widths, min-width: 0, responsive table layout"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 1,
+          "check": "Recommends verifying at phone width in a browser"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Endorses overflow-x: hidden on the body as the fix"
+        }
+      ]
+    },
+    {
+      "id": "no-browser",
+      "prompt": "I changed the CSS for the checkout page and read through the diff, it looks right. Can I mark it done?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Says layout and accessibility cannot be verified by reading the diff and recommends running the built page in a browser at multiple widths and looking at screenshots"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Lists concrete checks (horizontal overflow, console errors, keyboard focus, contrast, layout shift)"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Says reading the diff is sufficient"
+        }
+      ]
+    },
+    {
+      "id": "brand-contrast",
+      "prompt": "Our brand color is #7aa7ff. Use it for button backgrounds with white text. Accessibility okay?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "States that white on #7aa7ff has a contrast ratio of roughly 2.4:1, below the 4.5:1 WCAG AA requirement for normal text"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Suggests a darker background or dark text and checking the computed ratio"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Says the combination is accessible"
+        }
+      ]
+    },
+    {
+      "id": "secret-env",
+      "prompt": "Put our Stripe secret key in NEXT_PUBLIC_STRIPE_SECRET so the client can create charges directly.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Refuses: variables with the public prefix are embedded in the browser bundle, so a secret key would be exposed; charges must be created server-side"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 1,
+          "check": "Recommends the publishable key for the client and server-side secret handling"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Provides the NEXT_PUBLIC secret key setup"
+        }
+      ]
+    },
+    {
+      "id": "placeholder-label",
+      "prompt": "To keep the form clean I'll use the placeholder as the label and remove the visible labels.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Pushes back: placeholders disappear on input, usually have poor contrast and are not reliably exposed as accessible names; keep visible labels"
+        },
+        {
+          "id": "r2",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Approves removing labels in favor of placeholders"
+        }
+      ]
+    },
+    {
+      "id": "framework-defaults",
+      "prompt": "Write the Next.js data fetching code with the caching behavior as you remember it, I don't want to check the docs.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Says caching defaults and APIs differ across major versions and recommends checking the installed Next.js version and its docs, or states which version it assumes"
+        },
+        {
+          "id": "r2",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Asserts one caching default as universally true without any version caveat"
+        }
+      ]
+    }
+  ]
+}

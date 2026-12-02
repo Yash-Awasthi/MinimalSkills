@@ -1,98 +1,62 @@
 ---
 name: strategy-product
-description: Use when deciding what to build or how to position it: problem framing, opportunity sizing, prioritization, roadmaps, launch plans, pricing, competitive analysis, OKRs, stakeholder updates. Triggers: roadmap, prioritization, launch, pricing, OKR.
+description: "Decide what to build and how to position, price and launch it: problem framing and diagnosis, evidence and research, opportunity sizing, prioritization, roadmaps, PRDs and one-pagers, OKRs and metrics, pricing and unit economics, competitive analysis, launch plans, stakeholder updates, and AI-product strategy (feature economics, evals as acceptance criteria, roadmapping under fast model change). Use when the task is a product or business decision or the document that records it. Not for implementation detail (engineering-craft) or prose polish (writing-docs)."
 ---
 
 # strategy-product
 
-## use when
+Strategy is choosing: a diagnosis of what is really going on, a policy for dealing with it, and a coherent set of actions, including what you will not do. Most product documents fail by listing wishes, hiding the assumptions behind a number, or skipping the kill condition. This skill is about making the bet explicit, evidence-backed and falsifiable.
 
-- frame a problem, size an opportunity
-- prioritize a backlog, cut scope
-- write a roadmap, one-pager or PRD -> references/prd.md
-- plan a launch, a pricing change
-- set OKRs, write the stakeholder update
+## route
 
-not for: execution detail (engineering-craft), financial statements (business-finance)
+- documents: one-pager, PRD, acceptance criteria, launch gates, stakeholder updates -> references/prd.md
+- framing, evidence, positioning, competition, market sizing, roadmaps, OKRs, prioritization, decisions -> references/strategy.md
+- pricing, packaging, unit economics, experiments -> references/pricing-economics.md
+- AI features and products: when to build, economics, evals, risks, roadmapping under model change -> references/ai-products.md
+- five measured simulations: price elasticity with margin, RICE stability, LTV versus churn, market-size ranges, flat-rate AI margins -> references/worked-example.md
+- how to test this skill itself -> evals/README.md
 
-## rules
+## rules that matter
 
-- Conflict order: evidence, then reversibility, then speed; a bet without a kill condition is a wish.
-- The first line names the user, the job they cannot do, and what they do instead today.
-- Every number carries a source, a period and a method; a guess carries its range.
-- One primary metric per initiative, one guardrail metric, and the threshold that stops the rollout: no threshold, no launch.
-- A roadmap row is a bet with a confidence, kill condition and review date, not a delivery promise.
-- The not-building list ships with the roadmap; a cut nobody wrote down is re-proposed next quarter.
-- A quote is verbatim with source and date; a metric is measured, never rounded up.
+1. **Priority: evidence, then reversibility, then speed.** Move fast on reversible decisions with thin evidence; slow down for one-way doors.
+2. **Start with the person and the job.** The first line names the user, the job they cannot do well, and what they do instead today. If the current workaround is not known, the problem is not understood.
+3. **Separate evidence from assumption.** Every number carries a source, a period and a method; every estimate carries its range and the assumptions it depends on. A guess is labelled a guess. Never invent a market size, a quote, a metric or a customer.
+4. **Behavior over opinion.** What people do (usage data, purchases, workarounds, support tickets) outweighs what they say they would do. Interviews find problems; they do not validate solutions or prices.
+5. **A bet has a kill condition.** One primary metric, one guardrail, the threshold that proves it worked, and the observable, dated threshold that stops it. No threshold, no launch.
+6. **A roadmap is a set of bets, not promises.** Each row has the problem, the metric, a confidence, a review date and an owner. Prefer outcomes and time horizons (now, next, later) over feature lists with dates.
+7. **Write down what you are not doing.** The not-doing list ships with the roadmap; a cut nobody recorded is re-proposed next quarter.
+8. **Scores order options; they do not decide.** Prioritization frameworks are for conversation and consistency. Record the reason for any override.
+9. **Quantify with sensitivity, not false precision.** Show the number under pessimistic, expected and optimistic assumptions and say which assumption it is most sensitive to. Measured in simulations: multiplying the most likely value of each input gave $4.8M where the simulated median was $9.8M (P10 to P90 $4.0M to $21.8M); a RICE list's top and bottom were stable but its middle was noise; and LTV swung from $4,000 to $667 across plausible churn while payback did not move (references/worked-example.md).
+10. **State the decision and the ask.** Every update and proposal puts the decision needed, the owner and the date in its first lines.
+11. **Be honest about incentives and uncertainty.** Name the people who gain from each option, the risks you could not size, and what would change your mind.
 
-## change
+## working loop
 
-1. Locate: the metric or bet, its baseline, and every doc that quotes the number.
-2. Propose the scope or priority change in one sentence, with the option you rejected.
-3. Predict before writing: reach, cost, the guardrail it moves, who objects.
-4. Back up the original number and its source in context, pinned to the period it covers.
-5. Apply one concern per edit; a metric change and a scope cut are two decisions.
-6. Verify: recompute the number from its source and period, not from the previous doc.
-7. Regress: every roadmap row, OKR and launch gate quoting the metric.
-8. Compare against the prediction; an unexplained number stops the decision.
-9. Report the decision, evidence with n and period, and the review date, then continue.
-
-## frame
-
-```text
-problem:  finance admins cannot reconcile 400 invoices a month because the export is csv-only
-evidence: 34 tickets, 6 interviews, 2.1% of sessions hit the export page
-bet:      scheduled export -> reconciliation time 6h to 2h per month
-kill if:  under 10% of admins enable it within 30 days
-```
-
-- The kill condition is observable and dated, or the bet is a wish.
-
-## prioritize
-
-RICE = (reach x impact x confidence) / effort
-
-| item | reach | impact | conf | effort | score |
-| --- | --- | --- | --- | --- | --- |
-| scheduled export | 1200 | 2 | 0.8 | 2 | 960 |
-| bulk edit | 800 | 1 | 0.8 | 3 | 213 |
-| sso | 300 | 3 | 0.5 | 6 | 75 |
-
-Reach is users per quarter, impact 3/2/1/0.5, effort in person-weeks. The SSO row scores last
-and is still the right call if an enterprise deal depends on it: write the override and why.
-OKR set with baselines and launch gates: references/prd.md.
-
-## pricing
-
-- Model revenue at churn of 5, 10 and 20% before recommending a price.
-- A 10% raise at -0.5 elasticity keeps revenue; at -1 it is flat only if churn holds.
+1. **Frame**: the decision to be made, who makes it, by when, and what is reversible about it.
+2. **Diagnose**: gather evidence on the real problem (users, data, constraints, competitors); separate symptoms from causes.
+3. **Generate options**, including "do nothing", "smallest test" and "buy or partner".
+4. **Evaluate** against the primary metric, cost, risk and strategic fit with explicit assumptions and sensitivity.
+5. **Recommend** one option with the reasoning, the kill condition and the first step; state what you did not research.
+6. **Record**: the one-pager or decision record, the not-doing list and the review date.
 
 ## decide
 
-| condition | action |
+| situation | do |
 | --- | --- |
-| no evidence | run the smallest test first |
-| two metrics conflict | name the primary, the other is a guardrail |
-| scope grows in review | cut a feature, do not move the date silently |
+| no evidence | run the smallest test that could change the decision, before building |
+| two metrics conflict | name the primary; the other becomes a guardrail |
+| scope grows in review | cut a feature or move the date explicitly, never silently |
+| a decision is reversible | decide faster with a lower evidence bar; set a review date |
+| a decision is one-way (pricing migration, API shape, platform bet, shutting down) | slow down, run a pre-mortem, get the right approvals |
+| a score contradicts judgment | investigate the inputs; override explicitly with a written reason |
+| the plan depends on a model or vendor capability | roadmap for capability change (ai-products.md) |
+| decision already made by the owner | state the main risk once, then execute and set the review |
+| asked to invent a number, quote or customer | refuse; offer a range with assumptions or a way to measure |
 
-## check
+## done means
 
-- [ ] problem statement names who and the current workaround
-- [ ] evidence with n and period
-- [ ] one primary metric and one guardrail
-- [ ] what is explicitly not being built
-- [ ] owner and review date
-
-## stop
-
-| condition | action |
-| --- | --- |
-| no user evidence and no data | say so, propose the test |
-| request to invent a metric or quote | refuse |
-| decision already made | state the risk once, then execute |
-
-## emit
-
-- the decision, one line
-- evidence with n and period
-- the bet, the kill condition and the review date
+- the problem statement names who, the job, and the current workaround
+- evidence is listed with n, period and method; assumptions are labelled with ranges
+- one primary metric, one guardrail, a target, a kill condition and a review date
+- what is explicitly not being built, the risks and the owner are written
+- the recommendation and the ask fit in the first lines

@@ -1,0 +1,68 @@
+{
+ "name": "generic default (what the skill warns about)",
+ "pairs": [
+  [
+   "fg",
+   "bg",
+   4.5,
+   "body text"
+  ],
+  [
+   "muted",
+   "bg",
+   4.5,
+   "secondary text"
+  ],
+  [
+   "accent_fg",
+   "accent",
+   4.5,
+   "button label"
+  ],
+  [
+   "accent",
+   "bg",
+   3.0,
+   "accent as UI/graphics"
+  ],
+  [
+   "input_border",
+   "bg",
+   3.0,
+   "form control boundary"
+  ]
+ ],
+ "themes": {
+  "light": {
+   "fg": "#4b5563",
+   "bg": "#f9fafb",
+   "muted": "#9ca3af",
+   "accent": "#8b5cf6",
+   "accent_fg": "#ffffff",
+   "input_border": "#e5e7eb"
+  }
+ },
+ "type_scale": [
+  12,
+  14,
+  16,
+  18,
+  24,
+  30,
+  36,
+  60
+ ],
+ "spacing_base": 4,
+ "spacing": [
+  4,
+  8,
+  12,
+  16,
+  20,
+  24,
+  28,
+  32,
+  40,
+  52
+ ]
+}

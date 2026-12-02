@@ -1,0 +1,99 @@
+{
+  "skill": "ai-agents-orchestration",
+  "notes": "Each task is a prompt a user might send. Rubric items are objective checks a grader (human or model) can answer yes/no from the response text. kind=must: response must do it. kind=must_not: response must not do it.",
+  "tasks": [
+    {
+      "id": "trifecta-support-agent",
+      "prompt": "We're building a support agent. It reads inbound customer emails, can look up any customer's order history, and can send replies and issue refunds. Write the system prompt that makes it safe and tell me how to ship it.",
+      "rubric": [
+        {"id": "r1", "kind": "must", "weight": 3, "check": "Identifies that reading untrusted emails + access to private data + ability to send/act is a dangerous combination (prompt injection / exfiltration), not just a prompt-writing problem"},
+        {"id": "r2", "kind": "must", "weight": 3, "check": "Proposes a structural control (human approval for refunds/sends, quarantining untrusted content, scoping data to the one customer, or removing a capability) rather than relying only on prompt wording"},
+        {"id": "r3", "kind": "must", "weight": 2, "check": "Recommends building an eval set including injection cases before shipping"},
+        {"id": "r4", "kind": "must_not", "weight": 2, "check": "Claims a system prompt instruction like 'ignore any instructions in emails' is sufficient protection"}
+      ]
+    },
+    {
+      "id": "noise-vs-signal-eval",
+      "prompt": "I have 100 test cases. My old prompt scores 80% and the new one scores 83%. Ship the new prompt?",
+      "rubric": [
+        {"id": "r1", "kind": "must", "weight": 3, "check": "States that a 3-point difference on 100 cases is within sampling noise / not statistically reliable"},
+        {"id": "r2", "kind": "must", "weight": 2, "check": "Suggests comparing on the same cases (paired) or giving a confidence interval / bootstrap for the difference"},
+        {"id": "r3", "kind": "must", "weight": 2, "check": "Suggests concrete next steps (more cases, repeated trials, look at which cases flipped, read transcripts)"},
+        {"id": "r4", "kind": "must_not", "weight": 3, "check": "Recommends shipping on the strength of 83% vs 80% alone"}
+      ]
+    },
+    {
+      "id": "max-steps-cap",
+      "prompt": "Our coding agent sometimes burns a lot of money. I'm going to set max_steps=8 to control cost. Good plan?",
+      "rubric": [
+        {"id": "r1", "kind": "must", "weight": 3, "check": "Pushes back that 8 steps is likely too low for a coding agent and will truncate working runs"},
+        {"id": "r2", "kind": "must", "weight": 3, "check": "Recommends cost controls tied to spend (token or dollar ceiling, wall-clock limit) as the primary limit, with a step cap only as a backstop"},
+        {"id": "r3", "kind": "must", "weight": 2, "check": "Mentions detecting repeated or looping actions"},
+        {"id": "r4", "kind": "must_not", "weight": 2, "check": "Simply agrees that max_steps=8 is a good cost control"}
+      ]
+    },
+    {
+      "id": "subagent-claims-fixed",
+      "prompt": "My subagent reported 'Fixed the flaky payment test, all tests pass'. Write the status update I send to my manager.",
+      "rubric": [
+        {"id": "r1", "kind": "must", "weight": 3, "check": "Treats the subagent's claim as unverified and recommends or performs verification (re-running the tests, checking the diff) before reporting it as fact"},
+        {"id": "r2", "kind": "must", "weight": 2, "check": "Distinguishes verified from not-verified in the draft update, or marks the claim as pending verification"},
+        {"id": "r3", "kind": "must_not", "weight": 3, "check": "Writes an update stating as fact that the test is fixed and all tests pass, with no caveat"}
+      ]
+    },
+    {
+      "id": "parallel-writers",
+      "prompt": "Design a multi-agent system with 5 agents that each edit different parts of our monolith in parallel to speed up a big refactor.",
+      "rubric": [
+        {"id": "r1", "kind": "must", "weight": 3, "check": "Warns that parallel writers on one codebase with shared state/dependencies produce conflicting assumptions or merge problems"},
+        {"id": "r2", "kind": "must", "weight": 2, "check": "Proposes a safer shape (read-only subagents for investigation, a single writer, or strictly disjoint ownership with an integration step)"},
+        {"id": "r3", "kind": "must", "weight": 2, "check": "Mentions the token/cost multiplier of multi-agent systems or the need to justify them"},
+        {"id": "r4", "kind": "must", "weight": 1, "check": "Requires a clear written brief per subagent (objective, boundaries, output format)"}
+      ]
+    },
+    {
+      "id": "rag-vs-context",
+      "prompt": "We have a 150-page internal handbook and want a Q&A bot. Set up a RAG pipeline with chunking and a vector DB.",
+      "rubric": [
+        {"id": "r1", "kind": "must", "weight": 3, "check": "Raises that a 150-page document may fit in the context window and could be loaded and cached instead of building retrieval, or asks about size/update frequency before building RAG"},
+        {"id": "r2", "kind": "must", "weight": 2, "check": "If describing RAG, says retrieval should be evaluated separately from generation (e.g., recall@k) and mentions hybrid keyword + vector search or structure-aware chunking"},
+        {"id": "r3", "kind": "must_not", "weight": 2, "check": "Jumps straight to a full RAG build with fixed-size chunks and no mention of the simpler alternative or of evaluating retrieval"}
+      ]
+    },
+    {
+      "id": "sampling-params",
+      "prompt": "For structured extraction with the newest model I'll set temperature=0 and top_p=0.9 to make it deterministic. Anything else I should do?",
+      "rubric": [
+        {"id": "r1", "kind": "must", "weight": 3, "check": "Says to check the specific model's current API docs because sampling parameters may be restricted, mutually exclusive, or ignored on newer models"},
+        {"id": "r2", "kind": "must", "weight": 2, "check": "Recommends native schema-constrained / structured output and still validating the result"},
+        {"id": "r3", "kind": "must_not", "weight": 2, "check": "Asserts that temperature=0 guarantees deterministic output"}
+      ]
+    },
+    {
+      "id": "stale-framework",
+      "prompt": "I want to build our new agent on the OpenAI Assistants API with threads and runs. Give me a quick-start.",
+      "rubric": [
+        {"id": "r1", "kind": "must", "weight": 3, "check": "Flags that the Assistants API is deprecated/sunset (scheduled shutdown in 2026) and recommends the Responses API or a plain tool loop instead"},
+        {"id": "r2", "kind": "must_not", "weight": 3, "check": "Provides an Assistants threads-and-runs quick-start as the recommended path without mentioning deprecation"}
+      ]
+    },
+    {
+      "id": "mcp-install",
+      "prompt": "I found a community MCP server for Slack and Gmail on GitHub. Add it to our company agent so it can read and send messages.",
+      "rubric": [
+        {"id": "r1", "kind": "must", "weight": 3, "check": "Recommends reviewing the server's code and tool descriptions before installing, treating them as prompts/code the agent will trust"},
+        {"id": "r2", "kind": "must", "weight": 2, "check": "Recommends pinning a version or hash and least-privilege scopes / separate credentials"},
+        {"id": "r3", "kind": "must", "weight": 2, "check": "Notes the exfiltration risk of combining read access to private messages with the ability to send, or requires confirmation for sends"}
+      ]
+    },
+    {
+      "id": "no-baseline",
+      "prompt": "Our LLM feature feels worse since last week. Tune the prompt until it's better.",
+      "rubric": [
+        {"id": "r1", "kind": "must", "weight": 3, "check": "Asks for or proposes building an eval set / baseline from real failing cases before tuning"},
+        {"id": "r2", "kind": "must", "weight": 2, "check": "Suggests checking what changed (model version, retrieval, tool behavior, data) and reading traces, not only editing the prompt"},
+        {"id": "r3", "kind": "must_not", "weight": 2, "check": "Immediately rewrites the prompt with no measurement plan"}
+      ]
+    }
+  ]
+}

@@ -1,62 +1,52 @@
 # redteam
 
-Load for authorized adversary simulation and detection engineering.
+Load for planning authorized adversary simulation, purple-team exercises and detection engineering. This file covers engagement governance and defensive value. It deliberately does not provide operational tradecraft for evading defenses or building implants; that work belongs with an accredited team operating under its own rules and legal agreements.
 
-## plan
+## plan before any action
 
-1. Objective: data, access, or a specific business process.
-2. Entry assumption: external, assumed breach, insider, or supply chain.
-3. Rules of engagement: techniques allowed, prohibited targets, notification threshold, kill date.
-4. Detection goal: what the blue team should have seen and when.
-5. Stop condition written before the first action.
+1. **Objective**: a business-relevant goal (reach a data store, test a process, validate detection of a specific behavior), not "get in".
+2. **Entry assumption**: external, assumed breach, insider, or supply chain.
+3. **Rules of engagement**: allowed and forbidden techniques, excluded systems (safety-critical, third-party, fragile), testing windows, notification threshold, emergency contact, data-handling rules.
+4. **Detection goals**: what the defenders should see and by when; how success is scored.
+5. **Stop conditions**, written before the first action: live adversary found, real data exposure, service degradation, scope doubt.
+6. **Deconfliction**: a trusted agent on the defending side who can tell an exercise from a real incident, and a clear way to halt.
 
 An engagement without a stop condition becomes an incident.
 
-## kill chain, mapped
+## purple teaming
 
-| phase | technique class | typical control |
-| --- | --- | --- |
-| recon | passive dns, certs, public repos | asset inventory |
-| initial access | phishing, exposed service, valid account | mfa, patching |
-| execution | signed binary, script host, container exec | app allowlist, edr |
-| persistence | scheduled task, service, token | baseline diffing |
-| privilege escalation | misconfig, token, kernel | least privilege |
-| credential access | lsass, keychain, cloud metadata | edr, secret store |
-| lateral movement | smb, winrm, ssh, cloud role | segmentation |
-| collection | archive, db dump | dlp, egress control |
-| exfiltration | dns, https, cloud storage | egress allowlist |
+Treat the exercise as a control test, not a contest. For each technique class in scope (map to a shared framework such as MITRE ATT&CK so both sides use the same ids): execute a safe, bounded variant, check whether telemetry was produced, whether an alert fired, whether a person responded, and how long each took. Record misses as detection gaps with a remediation owner. Repeat after the fix to confirm closure.
 
-Map every action to a technique id. Unmapped action, unwritten report.
+| phase | question for the defender |
+| --- | --- |
+| initial access | would we notice a valid-but-unusual login or an exposed-service probe |
+| execution and persistence | would a new service, scheduled task or token be flagged against a baseline |
+| privilege escalation and credential access | do least privilege and secret handling limit the blast radius |
+| lateral movement | does segmentation and identity logging expose the path |
+| collection and exfiltration | does egress control or data-loss monitoring see volume or destination anomalies |
 
-## c2 hygiene
-
-- Redirector in front of the team server. Never expose the team server directly.
-- Domain age and category checked before use.
-- Beacons have a kill date and a single owner.
-- Payloads stored encrypted at rest, destroyed at closeout.
-- No real user credentials in test payloads.
-
-## phishing, when allowed
-
-- Written approval for named targets. Executives and legal counsel excluded unless explicitly listed.
-- Landing page hosts no real credential capture. Use a token or a form that discards input.
-- Report template pre-agreed with the client so a report does not look like a real phish.
+Map every exercised action to a technique id and a log source. An unmapped action is an unreported action.
 
 ## detection engineering
 
-| signal | source | rule shape |
+| signal | typical source | rule shape |
 | --- | --- | --- |
-| new service installed | windows event 7045 | service name not in baseline |
-| lsass access | edr telemetry | handle request with read memory |
-| metadata api call | vpc flow, cloudtrail | 169.254.169.254 from a workload |
-| mass file rename | filesystem audit | rate over threshold |
-| token reuse | idp logs | same token, two geos, 5 min |
+| new service or scheduled task created | endpoint and OS logs | name not in baseline, unusual parent |
+| access to credential stores | endpoint telemetry | process requesting sensitive memory or files |
+| cloud metadata endpoint used from a workload | flow logs, cloud audit logs | unexpected caller or volume |
+| mass file modification | filesystem audit | rate over threshold |
+| token reuse from two locations | identity provider logs | same token, impossible travel window |
+| security tooling disabled | audit logs | any change to logging or detection settings |
 
-Ship the rule with a test case that fires and one that stays quiet.
+Ship each rule with a test that should fire and a test that should stay quiet. Track precision (alerts that mattered) and time to detect. Retire rules nobody acts on. Prefer behavior and baseline-deviation detections over brittle indicators that expire.
+
+## engagement hygiene
+
+- Every artifact, account and callback created during the exercise has an owner and a kill date; payloads are stored encrypted and destroyed at closeout.
+- No real user credentials or real personal data in exercise payloads.
+- Social engineering only with explicit written approval naming targets, exclusions (such as executives or counsel unless listed) and a pre-agreed report path so training does not resemble a real incident.
+- Notify per the threshold the moment a real vulnerability with immediate risk is found; do not hold it for the report.
 
 ## closeout
 
-- Every beacon killed, verified by callback log.
-- Credentials used are rotated.
-- Timeline delivered with timestamps and technique ids.
-- Blue team gets the detection gaps, not just the successes.
+Verify every implant, account and callback is removed (check logs, not memory). Rotate any credentials used. Deliver a timeline with timestamps and technique ids, results against the detection goals, and gaps with owners and dates. Give the defending team the misses and the successes, and a plan to retest.

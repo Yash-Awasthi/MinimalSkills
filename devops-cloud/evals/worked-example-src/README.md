@@ -1,0 +1,1 @@
+Source for references/worked-example.md. Run: python3 test_guards.py (needs PyYAML). The plan files are hand-written to Terraform's documented plan JSON format; they are not output from a real terraform run.

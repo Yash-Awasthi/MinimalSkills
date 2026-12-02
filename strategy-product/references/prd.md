@@ -1,142 +1,70 @@
 # prd
 
-Load for a PRD, a one-pager, prioritization or a launch plan.
+Load for one-pagers, PRDs, acceptance criteria, launch plans and stakeholder updates.
 
 ## one-pager
 
 ```
-problem:   who cannot do what, and what it costs them today
-evidence:  n interviews, n tickets, one metric with period
-bet:       the smallest change that could move it
-metric:    one primary, one guardrail
-not doing: what is explicitly out of scope
-review:    date and owner
+problem:    who cannot do what, what it costs them today, what they do instead
+evidence:   n interviews, n tickets, one behavioral metric with period
+bet:        the smallest change that could move it
+metric:     one primary (target, baseline), one guardrail
+kill if:    observable, dated condition that stops the bet
+not doing:  explicitly out of scope
+risks:      what could make it fail, and the mitigation
+owner / review date
 ```
 
-Keep it to one page; past that, the problem statement is carrying solution detail that belongs in the spec.
+Keep it to one page. If it grows, the problem statement is carrying solution detail that belongs in the spec.
 
-## prd
+Example: "finance admins cannot reconcile 400 invoices a month because the export is CSV only. Evidence: 34 tickets in 90 days, 6 interviews, 2.1% of sessions reach the export page. Bet: scheduled export, aimed at cutting reconciliation time from 6h to 2h per month. Kill if fewer than 10% of admins enable it within 30 days."
 
-| section | content | failure |
+## PRD
+
+| section | content | typical failure |
 | --- | --- | --- |
-| context | the problem and the evidence | a solution with no problem |
-| users | who, how many, which segment | "everyone" |
-| scope | in, out, later | no explicit out |
-| behavior | states, edge cases, errors | happy path only |
-| metrics | primary, guardrail, instrumentation | no event defined |
-| risks | what could make it fail | optimism |
-| rollout | flag, cohort, rollback | big bang |
+| context | the problem, the evidence, why now | a solution without a problem |
+| users | who, how many, which segment, their situation | "everyone" |
+| goals and non-goals | what success is, what is out | no explicit out |
+| scope | in, out, later | scope that expands silently |
+| behavior | flows, states, edge cases, errors, permissions, empty and failure states | happy path only |
+| metrics | primary, guardrail, instrumentation, how it will be read | no event defined, no baseline |
+| risks and open questions | what could fail, what is unknown, who will answer | optimism |
+| rollout | flag, cohort, staging, rollback, comms | big bang |
+| dependencies | teams, vendors, legal, data | discovered late |
 
-Acceptance criteria are testable statements: "a user with two invoices sees both within 2s".
+Write acceptance criteria as testable statements: "A user with two invoices sees both within 2 seconds on a mid-range device", "export of 50,000 rows completes or reports a specific error". Ask of each requirement: could QA fail it? Prefer describing the problem and constraints over prescribing the UI, so design and engineering can find better solutions. Include accessibility, privacy, security, localization and performance expectations where relevant. For AI features add eval criteria (ai-products.md).
 
-## rice
-
-```
-score = (reach * impact * confidence) / effort
-reach        users per quarter
-impact       3 massive, 2 high, 1 medium, 0.5 low, 0.25 minimal
-confidence   1.0 high, 0.8 medium, 0.5 low
-effort       person-weeks
-```
-
-Score orders the list; it does not decide. Write the reason for every override, or the next reader re-litigates it.
-
-## okr
-
-- Objective: qualitative, one sentence, no numbers.
-- Key result: a number with a baseline and a date. "p95 latency from 900ms to 300ms by 30 June".
-- Three key results maximum. A fourth dilutes attention.
-- A key result states the number that would make it fail; without that threshold it is a task with a percentage.
-
-## launch
-
-| gate | check |
-| --- | --- |
-| support | docs and a runbook exist |
-| billing | the price is in the system, proration tested |
-| analytics | the event fires in staging |
-| rollback | a flag, and someone who can flip it |
-| comms | one owner, one date, one message |
-
-## pricing
-
-- Model churn and revenue at three elasticities. Label them as assumptions.
-- Anchor on the value the job delivers (hours saved times loaded rate); cost sets the floor, and a price at cost leaves the value with the customer.
-- Test on new cohorts before migrating existing customers.
-- A price change needs a grandfathering rule and a notice period.
-
-## stakeholder update
-
-```
-decided:    what and why, one paragraph
-numbers:    metric, value, delta, period
-risks:      what could change the plan
-ask:        the one decision you need
-```
-
-## rice scales
-
-RICE = (reach x impact x confidence) / effort
-
-| factor | scale |
-| --- | --- |
-| reach | users per quarter, counted |
-| impact | 3 massive, 2 high, 1 medium, 0.5 low |
-| confidence | 100% data, 80% strong signal, 50% a guess |
-| effort | person-weeks, not story points |
-
-## pricing model
-
-- Model revenue at churn of 5, 10 and 20% before recommending a price.
-- Elasticity: a 10% raise at -0.5 keeps revenue, at -1 it is flat only if churn holds.
-- Segment first. One price for self-serve and enterprise leaves money on both sides.
-- Grandfather existing customers for one renewal cycle, or state the churn you accept.
-- A price change ships with the migration note for existing accounts.
-
-## okr set
-
-```text
-Objective: make reconciliation self-serve
-KR1  scheduled export adopted by 40% of active admins by 2026-03-31 (baseline 0%)
-KR2  median reconciliation time 6h -> 2h by 2026-03-31 (event log, not a survey)
-KR3  export-related tickets under 10 per month (baseline 34, 90-day average)
-```
-
-- Three KRs maximum. Each carries a baseline, a target and a date.
-- A KR without a baseline is a wish. A KR phrased as a task ("ship the export") is a project, not a result.
-- A guardrail sits beside the objective: support tickets must not rise more than 10% during the rollout.
-
-## launch gates
+## launch plan
 
 | gate | evidence | owner |
 | --- | --- | --- |
-| flag | on for 5% internal, 24h with no error spike | eng |
-| docs | README section and changelog entry merged | docs |
-| support | macro plus two canned replies | support |
-| rollback | flag off proven in staging | eng |
-| metric | dashboard shows adoption and error rate | pm |
+| rollout control | feature flag with percentage rollout, tested off-switch | engineering |
+| quality | tests, evals (for AI), bug bar defined, load tested if relevant | engineering |
+| docs and support | help content, changelog, support macros, escalation path | docs, support |
+| billing and legal | price in the system, proration tested, terms, privacy review | finance, legal |
+| analytics | events fire in staging; dashboard shows adoption, errors and the guardrail | product |
+| comms | one owner, one date, one message, internal enablement | marketing, product |
+| rollback | who can flip it and how fast; data migration reversibility | engineering |
 
-All five green is a launch. Three of five is a beta, and is labeled one in the announcement.
+Roll out in stages (internal, small cohort, wider, everyone) with explicit hold criteria between stages. Decide beforehand which numbers pause the rollout. Missing gates mean a beta, and it is labelled one.
+
+## launch tiers
+
+Not every launch needs a campaign. Tier by customer impact and revenue risk: quiet release with changelog, announced feature with docs and email, major launch with coordinated marketing and sales enablement. Match comms effort to the tier.
 
 ## stakeholder update
 
-```text
-Decision needed: approve the export flag rollout to 25% on 2026-12-08
-Why now: 40% adoption at 5%, error rate flat at 0.2%
-Cost: 2 engineer-weeks, no new infra
-Risk: csv encoding on legacy exports, mitigation in the doc
-Ask: yes or no by 2026-12-05
+```
+decision needed:  approve rollout to 25% on <date>
+why now:          adoption 40% at 5%, error rate flat at 0.2% (n, period)
+cost:             2 engineer-weeks, no new infrastructure
+risks:            legacy CSV encoding; mitigation in the doc
+ask:              yes or no by <date>
 ```
 
-- One decision per update, in the first line. An update with three asks gets none.
-- Every number carries its period and its base: "adoption up 4pp in 6 weeks across 120 accounts" is a number; "adoption is up" is not.
-- The risk line names the mitigation, not the worry.
-## org index
+One decision per update, in the first line. Every number has its period and base ("up 4 points in 6 weeks across 120 accounts"). The risk line names the mitigation, not just the worry. Status updates use state (on track, at risk, blocked) with the reason and the date it changes. An update with three asks gets none.
 
-| topic | the rule that matters |
-| --- | --- |
-| Executive and organizational | Exec update is one decision, one number, one date; a status deck with no ask is a newsletter. |
-| Governance | Who decides, with what threshold, in what forum; a decision with no owner is re-litigated monthly. |
-| Workflows | Intake, review, decision, record; a request that skips intake has no priority and no owner. |
-| Consulting | Scope, deliverable, fee, out-of-scope list; an engagement without the last line expands until it is unprofitable. |
-| Advisory personas | A persona is a review lens, not evidence; label the opinion and keep the facts separate. |
+## decision records
+
+When a choice is hard to reverse, record it: decision, context, options considered and why not, expected consequences, owner, date, review trigger. Link it from the roadmap row.

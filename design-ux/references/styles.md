@@ -1,100 +1,57 @@
 # styles
 
-Load when choosing or applying a visual direction.
+Load when choosing or applying a visual direction, or when a design looks generic.
 
-## choose by product
+## choose from the product, not from taste
 
 | product | direction | avoid |
 | --- | --- | --- |
-| developer tool | dense, monospace accents, dark default | illustration-heavy hero |
-| fintech dashboard | neutral, tabular numbers, calm accent | playful gradients on data |
-| consumer app | warm, large type, one accent | dense tables |
-| editorial | serif display, generous measure | card grids everywhere |
-| internal admin | utility first, high density | brand expression |
+| developer tool | dense, mono accents, dark default, keyboard-first | illustration-heavy hero |
+| finance or analytics dashboard | neutral, tabular numbers, calm accent, clear data hierarchy | gradients behind data |
+| consumer app | warm, generous type, one confident accent | dense tables |
+| editorial or content | serif or characterful display type, long measure, rules | card grids everywhere |
+| internal admin | utility first, high density, predictable patterns | brand expression over speed |
 | marketplace | photo-led, neutral chrome | strong brand color behind product images |
-| onboarding flow | one idea per screen, large type | dense forms, competing CTAs |
+| onboarding | one idea per screen, large type, clear next step | dense forms, competing calls to action |
+| health, safety, kids | clarity, large targets, calm color, plain language | clever, low-contrast, small targets |
 
-## families
+## families (starting points, not recipes)
 
 | family | markers | risk |
 | --- | --- | --- |
-| swiss | grid, sans, left align, one accent | bland without strong type |
-| brutalist | raw borders, mono, high contrast | unreadable at scale |
-| glass | blur, translucency, layered depth | contrast failures |
-| neumorphic | soft shadows, low contrast | invisible controls |
-| editorial | serif display, rules, drop caps | slow to scan in ui |
-| retro terminal | mono, phosphor color, scanlines | accessibility |
-| material | elevation, motion, ripple | generic feel |
-| neo-brutal | thick borders, offset shadows, saturated | heavy at density |
+| swiss / international | grid, sans, flush-left, one accent, generous white | bland without excellent type |
+| editorial | serif display, rules, strong scale contrast | slow to scan in dense UI |
+| brutalist / neo-brutalist | raw borders, mono or heavy type, hard shadows, saturated color | tiring at density |
+| glass | blur, translucency, layered depth | contrast and legibility failures |
+| soft or neumorphic | low-contrast soft shadows | invisible controls |
+| terminal | mono, limited palette, dark | accessibility, long reading |
+| material | elevation, motion, ripple, systematic components | generic feel unless customized |
+| playful or illustrated | hand-drawn shapes, bright color, character | clutter, inconsistent illustration quality |
 
-Token starting points per family, so the first component does not invent its own:
+A family is a set of constraints. Fix the type pair, palette, radius, border and shadow rules, motion character and density as tokens before the first component. Apply them to UI, illustration, icons and empty states, or the result reads as unfinished.
 
-```
-swiss        radius 0-2px   shadow none        scale 1.25  accent 1 hue   weight 400/600
-brutalist    radius 0       shadow 4px 4px #000 scale 1.333 accent 2 hues  weight 700/900
-glass        radius 12-16px shadow 0 8px 32px   scale 1.2   accent 1 hue   blur 12px
-neumorphic   radius 16-24px shadow in+out pair  scale 1.2   accent 0       contrast min 4.5:1
-editorial    radius 0       shadow none        scale 1.333 serif display measure 60-75ch
-terminal     radius 0       shadow none        scale 1.2   mono only     bg near-black
-material     radius 4-28px  shadow elevation 1-5 scale 1.2  accent 1 hue   motion 200-300ms
-neo-brutal   radius 0-4px   shadow 6px 6px      scale 1.25  accent 3 hues  border 2-3px
-```
+## making it specific
 
-## apply one
+Generic output has recognizable tells: purple-to-blue gradients, a default system or stock sans for everything, identical rounded cards in a grid, centered hero with two buttons, stock emoji icons, gray-on-gray text, and lorem ipsum. To avoid them:
 
-1. Pick the family from the product table, not from taste.
-2. Set the type pair, the accent, the radius family and the shadow scale.
-3. Apply across ui, illustration and empty states. A mixed style reads as unfinished.
-4. Check contrast and density before adding a second decorative idea.
+- Choose a typeface pairing with character that suits the product (a display face for headlines, a workhorse for UI). Verify licenses and loading cost.
+- Use a restrained palette with one decisive accent and a deliberate neutral temperature (warm or cool), not a rainbow.
+- Give the layout a point of view: asymmetric composition, scale contrast, a strong grid, or a bold use of whitespace; not every section needs a card.
+- Use real content and real data shapes; design for the longest label and the empty state.
+- Add one memorable detail that belongs to the product (a data visualization style, a motion signature, a distinctive component), not decoration.
+- Check the result against the question: could this page belong to any product? If yes, it is not finished.
 
-Order the work: tokens, then one representative screen end to end, then the rest. Styling screen by screen before tokens exist produces five radii and three shadow recipes, and the cleanup costs more than the first pass.
+Restraint is also a choice: a plain, fast, well-aligned interface in a utility product is the correct design; novelty must serve the task.
 
-## named directions
+## type, color and composition rules of thumb
 
-`swiss`, `editorial`, `brutalist`, `neo-brutal`, `glass`, `neumorphic`, `terminal`, `material`, `clay`, `paper`, `bauhaus`, `art-deco`, `memphis`, `vaporwave`, `corporate-memphis`, `scandinavian`, `japanese-minimal`, `cyberpunk`, `retro-70s`, `risograph`, `blueprint`, `isometric`, `collage`, `gradient-mesh`, `monochrome`, `high-contrast`, `organic`, `geometric`, `type-driven`, `photo-led`.
-
-A style name is a starting point: fix the palette, type scale and radius in tokens before the first component, or each component invents its own.
-
-## type
-
-- Scale ratio 1.2 for dense product ui, 1.25 for marketing, 1.333 for editorial. More than five sizes in one product means the scale is decorative.
-- Body 16px minimum, 18px for long reading. Line height 1.5 for body, 1.15-1.25 for display.
-- Measure 45-75 characters. A full-width paragraph on a 1440px screen is 150 characters and unreadable.
-- Weights: two per family. A third weight is emphasis that the layout should have carried.
-- Tabular figures (`font-variant-numeric: tabular-nums`) in every column of numbers, or the digits jitter on update.
-
-## color
-
-- Roles, not colors: `bg`, `surface`, `border`, `text`, `text-muted`, `accent`, `danger`, `success`, `warning`. A component that names a hex value has no theme.
-- One accent in use at a time. Two accents compete; three read as a bug.
-- Text on background at 4.5:1 for body, 3:1 for large text and UI borders. Check the muted text too; it is the usual failure.
-- Never encode state in hue alone. Pair with an icon, a label or a weight change for the 8% of men with a color vision deficiency.
-- Dark mode is a second palette, not an inversion. Pure `#000` on pure `#fff` vibrates; use near-black and off-white.
-
-## composition
-
-- One focal point per viewport; two competing CTAs split the click and the eye has nowhere to land.
-- Align to the 8px grid; break it once per screen, and only for the element the eye should land on.
-- Whitespace groups; borders separate only when grouping fails.
-- Hierarchy from size, then weight, then color, then position.
-- Three levels of emphasis maximum. A fourth reads as noise.
-- Spacing scale in steps of 4 or 8: 4, 8, 12, 16, 24, 32, 48, 64. A 13px gap is a typo with consequences.
-- Vertical rhythm: one spacing value between sections, one inside them. Mixed gaps make unrelated blocks look related.
-
-## motion
-
-- 150-200ms for a state change on a control, 250-300ms for an element entering, 0 for anything the user repeats.
-- Ease out on entry, ease in on exit. Linear motion on a large element reads as broken.
-- Animate transform and opacity only; animating layout properties drops frames on mid-range phones.
-- Respect `prefers-reduced-motion`: cut to a fade or nothing, never keep the movement.
+- Hierarchy through size first, then weight, then color, then position. Three levels of emphasis maximum.
+- One focal point per viewport; two competing primary calls to action split attention.
+- Body 16px or larger; measure 45-75 characters; a full-width paragraph on a wide screen is unreadable.
+- Text over a photo needs a scrim measured at its worst point.
+- Group with proximity; align edges; keep one spacing rhythm. Break the pattern once, on purpose.
+- Icons from one family at one stroke weight; labels on icons whose meaning is not universal.
 
 ## anti-patterns
 
-- gradient on every card
-- three accent colors
-- centered body text past two lines
-- icon set from three families
-- shadows on flat surfaces
-- placeholder copy in a delivered design
-- a hero image that pushes the actual product below the fold on a laptop
-- text over a photo without a scrim, at any contrast
+gradient on every card; three accent colors; centered body text past two lines; icon sets mixed from different families; shadows on flat surfaces; decorative animation on load; placeholder copy in a delivered design; a hero that pushes the product below the fold on a laptop; text baked into images; low-contrast muted text used for important information.

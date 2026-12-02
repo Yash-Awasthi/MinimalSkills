@@ -1,109 +1,67 @@
 # plan-arch
 
-Load when starting a feature, refactor, migration or a decision that outlives the task.
+Load when starting a feature, refactor, migration, or a decision that outlives the task.
 
-## slice
+## slice first
 
-1. Restate the goal in one sentence.
-2. List constraints: runtime, budget, deadline, team, compatibility.
-3. Write the smallest vertical slice that proves the path end to end.
-4. Name files to touch, in order.
-5. Execute in that order. Report every deviation.
+1. Restate the goal in one sentence and name how you will know it works.
+2. List constraints: runtime, compatibility, deadline, team conventions, what must not change.
+3. Cut the smallest vertical slice that proves the path end to end and is shippable alone. Horizontal layers with no caller are not progress.
+4. Write the contract before the code: types, signatures, error cases. A name is a decision.
+5. Name the files to touch, in order, and the check that proves each step. Execute in that order and report deviations.
 
-Horizontal layers with nothing calling them are not progress.
+Before coding, find what already exists:
 
-## reversible first
+```bash
+rg "name|concept" --stats      # is this already here
+git log --oneline -20 -- path/ # recent churn in the area
+```
+
+Read the dependency manifest and the conventions file. Reuse the repo's pattern; do not introduce a second one.
+
+## reversibility sets the effort
 
 | decision | reversibility | default |
 | --- | --- | --- |
-| library choice | high | pick the boring one |
-| data model | low | write the migration plan first |
-| public API shape | low | version it from day one |
-| queue vs sync call | medium | start sync, measure |
-| monorepo split | low | do not split without a second team |
+| library choice | high | the boring, installed one |
+| data model, public API, wire format | low | write the migration and compatibility plan first |
+| sync call vs queue | medium | start sync, measure |
+| splitting a service or repo | low | not without a second team and a measured reason |
 
-## adr
+Spend deliberation on the irreversible decisions; decide quickly on the rest.
 
-Write `docs/adr/NNNN-title.md` when a decision is hard to reverse or changes a public interface.
+## migrations
+
+Expand, then contract: add the new shape (nullable, backward compatible), backfill in batches, deploy readers and writers that handle both, switch over, then drop the old shape in a later release. Every step is independently deployable and revertible. Strangler pattern for legacy replacement: route a slice through the new path, compare outputs, then delete the old branch.
+
+## record the decision
+
+Write a short ADR (`docs/adr/NNNN-title.md`) when a decision is hard to reverse or changes a public interface:
 
 ```
 status: accepted | superseded by NNNN
-context: <forces at play, 3 lines>
-decision: <what, 1 line>
-consequences: <what gets easier, what gets harder, what is now impossible>
+context: the forces, three lines
+decision: what, one line
+consequences: what gets easier, what gets harder, what is now impossible
 ```
 
-Superseded ADRs stay in place, marked. Deleting history makes the same debate repeat.
+Superseded ADRs stay, marked. Deleting history makes the same argument recur.
 
-## c4 levels
+## boundaries and modules
 
-- context: who uses the system, what it talks to.
-- container: deployable units and their protocols.
-- component: modules inside a container.
-- code: generate from the tree, never draw from memory.
+- Deep modules: small interface, substantial behavior. A pass-through wrapper adds a hop and no value. If a caller must read the implementation to use it correctly, the interface is wrong.
+- Name the bounded context before integrating two systems. Put an anti-corruption layer at every boundary you do not control. A database shared between contexts is a coupling decision, not a shortcut.
+- Keep dependencies pointing one way. A cycle means a missing abstraction or a misplaced responsibility.
+- Cross package boundaries through the public entry point, never a deep import.
 
-One diagram, one audience, one idea.
+## estimating and scoping
 
-## boundaries
+Estimate the next slice, not the quarter. Fixed date with variable scope beats fixed scope with a moving date. State the budget and the measurement before any optimization; a change with no before and after is a guess. A cut feature belongs on a written not-doing list so it is not re-proposed.
 
-- Name bounded contexts before integrating services.
-- Integration styles: shared kernel, customer-supplier, conformist, anti-corruption layer, open host service, published language.
-- An anti-corruption layer at every boundary you do not control.
-- Shared database between contexts is a coupling decision, not a shortcut.
+## complexity triggers
 
-## monorepo
+Nesting beyond three levels, a function you cannot summarize in a sentence, or a parameter list that keeps growing: refactor trigger, after pinning behavior with a test. Order for simplifying: delete, inline, deduplicate, flatten, then rename (renaming first hides duplication).
 
-- Tooling at the root: one lockfile, one task runner, one CI config.
-- Per-package ownership in `CODEOWNERS`.
-- Build affected only: `nx affected -t build`, `turbo run build --filter=...[HEAD^1]`.
-- Cache locally first, remote second, with a fallback path.
-- Crossing package boundaries goes through the public entry, never a deep import.
+## delegating to other agents
 
-## deep modules
-
-Small interface, large behavior. A shallow module with pass-through methods adds a hop and no value. If a caller must read the implementation to use it, the interface is wrong.
-
-## before coding
-
-```bash
-rg "className|functionName" --stats   # does this already exist
-cat package.json | head -40           # available deps, scripts, engines
-git log --oneline -20 -- path/        # recent churn on the target area
-```
-
-Read the conventions file if present: `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`.
-
-## delivery index
-
-| practice | the rule that matters |
-| --- | --- |
-| Planning and architecture | One page: context, options, decision, consequences, the date. A diagram that needs a legend is two diagrams. |
-| Progressive estimation | Estimate the next slice only; a 6-month estimate is a guess with a decimal point. |
-| Idea evaluation | Score reach, impact, confidence, effort; a score without a baseline is a preference. |
-| Unship | Delete the flag, the route, the docs and the tests in one PR; a dead feature left behind is a maintenance tax. |
-| Spec-driven development | Write the spec as tests first; a spec that cannot fail is documentation. |
-| Project development methodology | Fixed cadence, variable scope. Scope fixed and cadence variable is how dates slip. |
-| Bounded build loop | Time-box the attempt, state the stop condition, report what was tried. |
-| Bug hunt swarm | One bug per agent, shared repro corpus, dedupe before triage. |
-| Pre-push audit | `git diff --check`, tests, lint, and the secret scan before the push, not after. |
-| OpenSpec change workflow | Change proposal, delta spec, tasks, then implement; the spec diff is the review artifact. |
-| Jira discipline | One ticket per shippable change; the PR links it; the ticket closes on merge, not on deploy. |
-| Rust project scaffolding | `cargo new --lib`, `thiserror` for library errors, `anyhow` at the binary edge, `#[deny(warnings)]` in CI. |
-| Vibers | Fast prototype code is quarantined in one module with a test seam before it touches the core. |
-| Build a feedback loop | Shorten the loop before adding tests: the fastest failing signal wins. |
-| Performance (planning) | State the budget and the measurement before the optimization; a change with no before/after is a guess. |
-| Complexity | Cyclomatic over 10 or nesting over 3 is a refactor trigger, not a style opinion. |
-| Simplification, five principles | Delete, inline, dedupe, flatten, rename. In that order; renaming first hides the duplication. |
-| Untangle | Extract the seam, pin it with a test, then move code across the seam in small commits. |
-| Tech debt | A debt item names 
-the interest: what it costs per change, and the trigger to pay it. |
-| Legacy modernization | Strangler pattern: route a slice through the new path, compare outputs, then delete the old branch. |
-| Agent delegation | A brief carries the goal, the files, the constraints, the done test and the report format. |
-| Delegates | One owner per file; two agents on one file produce conflicting edits, not parallelism. |
-| Persona teammates | A persona changes the review lens, not the facts; label opinions as opinions. |
-| Conduct register | Log decisions, owners and dates; an undocumented decision is re-litigated every quarter. |
-| Governance | Who approves what, with a threshold: a policy with no threshold is advice. |
-| Kaizen | One measurable improvement per cycle, kept; a burst of changes with no measurement is churn. |
-| Continuous learning | A postmortem action becomes a test or a runbook step, or it will recur. |
-| LintLang | Lint rules encode the team's decisions; a rule disabled inline needs a reason on the same line. |
-| Obsess / ponder | Time-box the thinking, then write the decision; open-ended deliberation is a schedule risk. |
+A brief carries the goal, the files and constraints, the check that defines done, and the report format. One writer per file; two agents on the same file produce conflicting edits, not parallelism.

@@ -1,0 +1,40 @@
+{
+ "format_version": "1.2",
+ "terraform_version": "1.11.0",
+ "resource_changes": [
+  {
+   "address": "aws_db_instance.main",
+   "type": "aws_db_instance",
+   "name": "main",
+   "change": {
+    "actions": [
+     "delete",
+     "create"
+    ],
+    "before": {
+     "identifier": "prod-db"
+    },
+    "after": {
+     "identifier": "prod-database"
+    },
+    "replace_paths": [
+     [
+      "identifier"
+     ]
+    ]
+   }
+  },
+  {
+   "address": "aws_instance.web",
+   "type": "aws_instance",
+   "name": "web",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {},
+    "after": {}
+   }
+  }
+ ]
+}

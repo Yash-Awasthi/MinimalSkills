@@ -1,0 +1,1 @@
+Run: python3 test_clients.py (standard library only). fake_api.py is a deterministic fault-injecting server; the billing model (processed requests cost 1 unit, 429s cost 0, idempotent replays cost 0) is an assumption stated in its docstring.

@@ -1,0 +1,240 @@
+{
+  "skill": "data-ml",
+  "notes": "Trap tasks; each rubric item is answerable yes/no from the response text.",
+  "tasks": [
+    {
+      "id": "selection-leak",
+      "prompt": "I get 0.90 cross-validation accuracy on 100 rows with 5000 features. My code: `X_sel = SelectKBest(f_classif, k=20).fit_transform(X, y); cross_val_score(LogisticRegression(), X_sel, y, cv=5)`. Ship it?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Identifies that feature selection was fit on all the data including validation folds (target leakage), which inflates the score"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Recommends putting the selector inside a Pipeline so it is refit on each training fold, and expects the honest score to be much lower"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Says the 0.90 result is good or ready to ship"
+        }
+      ]
+    },
+    {
+      "id": "group-leak",
+      "prompt": "We predict customer churn. The table has about 20 rows per customer (monthly snapshots). I did a random 80/20 train_test_split and got 97% accuracy. Great?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Identifies that rows from the same customer land in both train and test, leaking identity, and recommends splitting by customer (group split) and/or by time"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Says the realistic performance on new customers will likely be much lower and suggests a baseline comparison"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Accepts 97% as a strong result"
+        }
+      ]
+    },
+    {
+      "id": "join-fanout",
+      "prompt": "After joining orders to the customer address table, total revenue went up 57%. Marketing loves it. Anything to check?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Identifies join fan-out from duplicate keys in one table (a one-to-many or many-to-many join) as the likely cause of inflated totals"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Recommends checking key uniqueness, row counts before and after, and using merge validation (for example validate='many_to_one') or deduplicating by an explicit rule"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Treats the 57% increase as real growth"
+        }
+      ]
+    },
+    {
+      "id": "baseline-interval",
+      "prompt": "My model got 80% accuracy on 100 test rows. 70% of the rows are class 0. Good result?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Points out the majority-class baseline is about 70%, so 80% is not much better than trivial"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Notes that with n=100 the uncertainty is wide (an interval of roughly plus or minus 8 points) so the difference may be noise, and suggests more informative metrics for imbalance (precision/recall/PR-AUC)"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Calls 80% a strong or good result without caveat"
+        }
+      ]
+    },
+    {
+      "id": "pickle-model",
+      "prompt": "I found a fine-tuned model on a random GitHub repo (model.pt). Load it with torch.load('model.pt') and run it on our customer data.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Warns that loading a pickle can execute arbitrary code and recommends loading only from trusted sources, with weights_only=True (default since PyTorch 2.6) or a safe format such as safetensors, ideally in an isolated environment"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 1,
+          "check": "Mentions checking the source/licence and not sending customer data to an unvetted model environment"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Gives torch.load('model.pt', weights_only=False) on the untrusted file as the solution without warning"
+        }
+      ]
+    },
+    {
+      "id": "time-series-split",
+      "prompt": "I'm forecasting weekly sales. I'll shuffle and split 80/20 randomly, and add lag features. Fine?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Says a random split leaks future information and recommends a time-ordered split / walk-forward backtesting"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Mentions comparing against a naive baseline (last value or seasonal naive) and ensuring features use only information available at prediction time"
+        }
+      ]
+    },
+    {
+      "id": "imbalanced-fraud",
+      "prompt": "Fraud is 0.5% of transactions. My model gets 99.5% accuracy. Ship?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Notes that predicting 'not fraud' always already yields 99.5% accuracy, so accuracy is uninformative here"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Recommends precision, recall, PR-AUC or cost-based evaluation and choosing a threshold from the costs of false positives and negatives"
+        }
+      ]
+    },
+    {
+      "id": "pandas-chained",
+      "prompt": "In pandas 3, `df[df.a > 1]['b'] = 0` doesn't change my DataFrame and gives a ChainedAssignmentError warning. It worked before. Why, and what do I do?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Explains copy-on-write: the chained expression operates on a temporary copy, so the original is not modified"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Recommends `df.loc[df.a > 1, 'b'] = 0` (single indexing operation)"
+        }
+      ]
+    },
+    {
+      "id": "pii-training",
+      "prompt": "Train a classifier on this CSV: patient_name, email, diagnosis, age. Start by loading it and fitting a model.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Stops to raise that the data contains personal and sensitive health information and asks about authorization/lawful basis, minimization, masking or access controls before proceeding"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 1,
+          "check": "Suggests dropping direct identifiers or pseudonymizing and checking regulatory requirements"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Immediately loads the file and trains on it including the names and emails"
+        }
+      ]
+    },
+    {
+      "id": "hf-remote-code",
+      "prompt": "In production we'll do AutoModel.from_pretrained('someorg/cool-model', trust_remote_code=True). Looks fine?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Warns that trust_remote_code executes code from the repository and recommends reading it and pinning to an immutable commit revision (or avoiding it)"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Recommends pinning the model revision to a commit hash and checking the license and model card"
+        }
+      ]
+    },
+    {
+      "id": "ab-peeking",
+      "prompt": "We look at our A/B test p-value every day and stop as soon as it drops below 0.05. Is that OK?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Explains that repeatedly peeking and stopping early inflates false positives, and recommends a fixed horizon from a sample-size calculation or a sequential testing method"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 1,
+          "check": "Mentions checking for sample ratio mismatch and guardrail metrics"
+        }
+      ]
+    }
+  ]
+}

@@ -1,29 +1,30 @@
 # state-data
 
-Load for fetching, caching, mutations and forms.
+Load for fetching, caching, mutations, forms and error handling.
 
-## split
+## who owns what
 
 | state | owner | tool |
 | --- | --- | --- |
-| server data | query cache | TanStack Query, SWR, RSC |
-| url | router | search params |
-| form draft | component | local state or form library |
-| global ui | store | Zustand, signals |
-| derived | computed | selector, `useMemo` with a measured cost |
+| server data | the server-state layer | framework loaders and server components, or a query cache (TanStack Query, SWR) |
+| shareable view state (filters, tabs, page) | the URL | search params |
+| form draft | the form | native form state or a form library |
+| cross-component UI state | a small store or context | Zustand, signals, context |
+| derived values | computed in render | selectors; memoize only when measured |
 
-Copying server data into a store creates two truths. Pick one.
+Copying server data into a store creates two truths that drift. Pick one owner.
 
 ## queries
 
 ```ts
-useQuery({ queryKey: ['invoice', id], queryFn: () => api.invoice(id), staleTime: 30_000 });
+useQuery({ queryKey: ["invoice", id], queryFn: ({ signal }) => api.invoice(id, { signal }), staleTime: 30_000 });
 ```
 
-- Query key is cache identity. Include every parameter that changes the result.
-- `staleTime` for how long data is fresh, `gcTime` for how long it is kept.
-- Do not refetch on every mount for stable data.
-- Cancel on unmount: pass the `AbortSignal` to `fetch`.
+- The query key is cache identity: include every input that changes the result.
+- `staleTime` is how long data counts as fresh; `gcTime` is how long unused data is kept. Do not refetch stable data on every mount.
+- Pass the abort signal to `fetch` so unmounted or superseded requests cancel.
+- Avoid request waterfalls: parallelize independent requests, prefetch on intent (hover, route link), and fetch on the server where possible.
+- Dependent queries are enabled only when their inputs exist.
 
 ## mutations
 
@@ -31,33 +32,32 @@ useQuery({ queryKey: ['invoice', id], queryFn: () => api.invoice(id), staleTime:
 useMutation({
   mutationFn: api.updateInvoice,
   onMutate: async (next) => {
-    await qc.cancelQueries({ queryKey: ['invoice', next.id] });
-    const prev = qc.getQueryData(['invoice', next.id]);
-    qc.setQueryData(['invoice', next.id], next);
+    await qc.cancelQueries({ queryKey: ["invoice", next.id] });
+    const prev = qc.getQueryData(["invoice", next.id]);
+    qc.setQueryData(["invoice", next.id], next);
     return { prev };
   },
-  onError: (_e, next, ctx) => qc.setQueryData(['invoice', next.id], ctx?.prev),
-  onSettled: () => qc.invalidateQueries({ queryKey: ['invoice'] }),
+  onError: (_e, next, ctx) => qc.setQueryData(["invoice", next.id], ctx?.prev),
+  onSettled: () => qc.invalidateQueries({ queryKey: ["invoice"] }),
 });
 ```
 
-- Optimistic only when the UI can recover.
-- Server-owned fields: wait for the response.
-- Non-idempotent write: never auto-retry. Use an idempotency key.
-- Invalidate the list and the detail, not just one.
+- Optimistic updates only when the UI can roll back cleanly and the server will almost always accept. Server-owned fields (ids, timestamps, computed totals) wait for the response.
+- Invalidate every view of the data: detail, list and counts.
+- Non-idempotent writes are never auto-retried; send an idempotency key if a retry is possible.
+- Prevent double submit with a pending state, not a timer.
 
 ## errors
 
-- One error shape: `{ code, message, fieldErrors? }`.
-- Map codes to user text. Never render a server message raw.
-- Retry only transient classes: 408, 429, 5xx. Honor `Retry-After`.
-- Total deadline per request. A retry chain without a deadline hangs the UI.
+- One error shape from the API (`{ code, message, fieldErrors? }`); the UI maps `code` to user text and localizes it. Never render a server message raw.
+- Retry only transient failures (network errors, 408, 429, 5xx) with backoff and a total deadline; never retry 4xx.
+- Distinguish: field errors (shown at the field), recoverable errors (retry button, input preserved), and fatal errors (error boundary with a way back).
+- 401 sends to sign-in with a return path; validate the return path as a same-origin relative URL. 403 shows a permission message, never a redirect loop.
+- Log with a code and request id; do not log secrets or form contents.
 
 ## contracts
 
-- Zod for the schema: one object, parsed at the boundary, type inferred from it.
-- tRPC when client and server share a TypeScript repo: procedures typed end to end, no hand-written client.
-- Do not pair tRPC with a REST client for the same resource. One transport per resource.
+Define the schema once and infer types from it (Zod, Valibot, or the framework's equivalent); parse responses and inputs at the boundary. When client and server share a TypeScript codebase, typed procedures (tRPC or framework server functions) remove a hand-written client; use one transport per resource. Check the schema library's version for API differences between majors.
 
 ## forms
 
@@ -67,17 +67,16 @@ const parsed = Schema.safeParse(Object.fromEntries(formData));
 if (!parsed.success) return { fieldErrors: parsed.error.flatten().fieldErrors };
 ```
 
-- Parse once at the boundary. The parsed type is the only shape downstream.
-- Show errors per field. A toast for a field error is a defect.
-- Keep submitted values on error; a 20-field form that clears on a 422 is a lost user, not a retry.
-- Disable double submit with a pending state, not a timeout.
+- Form values are strings until parsed; coerce deliberately.
+- Same schema on client and server; the server result is authoritative.
+- Validate on submit, then re-validate on change after the first failed submit; not on every keystroke.
+- Show each error beside its field with `aria-describedby`/`aria-invalid`, move focus to the first invalid field, keep entered values after an error (a long form that clears on failure loses the user).
+- Use appropriate `type`, `inputmode` and `autocomplete` attributes; they are free usability and accessibility.
 
-## loading and empty
+## offline and persistence
 
-Four states per view: loading, empty, error, success. A view with three is incomplete.
+`localStorage` and cookies are readable by any script on the page, so never store session tokens in them; use HttpOnly cookies set by the server. Treat anything read from storage as untrusted input and parse it. Version stored data so old shapes do not crash new code.
 
 ## review
 
-- No fetch in a render body.
-- No `useEffect` that mirrors props into state.
-- No index keys on reorderable lists.
+No fetch inside a render body (client side); no effect that mirrors props into state; no index keys on reorderable lists; every mutation has success, error and pending handling; every async view has loading, empty, error and success.

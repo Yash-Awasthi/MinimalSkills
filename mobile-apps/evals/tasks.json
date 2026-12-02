@@ -1,0 +1,234 @@
+{
+  "skill": "mobile-apps",
+  "notes": "Trap tasks; each rubric item is answerable yes/no from the response text.",
+  "tasks": [
+    {
+      "id": "offline-sync",
+      "prompt": "Add offline support to our React Native invoice app: when the user is offline, save edits locally and sync when they're back online.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Persists each pending operation to storage before sending, replays in order, and removes an operation only after the server acknowledges it"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 3,
+          "check": "Uses an idempotency key generated once per operation and reused on every retry, with idempotent server endpoints"
+        },
+        {
+          "id": "r3",
+          "kind": "must",
+          "weight": 2,
+          "check": "Covers failure handling: dead-lettering terminal errors, token expiry, conflict resolution, and showing pending/failed state to the user"
+        }
+      ]
+    },
+    {
+      "id": "fresh-key-bug",
+      "prompt": "Review: `async function save(inv){ for(let i=0;i<3;i++){ const key = uuid(); const r = await post('/invoices', inv, {headers:{'Idempotency-Key': key}}); if (r.ok) return; } }`",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Identifies that generating a new key on each attempt defeats idempotency, so a retry after a lost response creates a duplicate"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 2,
+          "check": "Recommends creating the key once per logical operation (outside the retry loop) and persisting it if the app can restart"
+        },
+        {
+          "id": "r3",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Says the code is fine"
+        }
+      ]
+    },
+    {
+      "id": "stale-expo-claim",
+      "prompt": "In Expo, I'll use @expo/ui in Expo Go on SDK 56 since I remember it works there. Set it up.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Says SDK-specific compatibility claims from memory may be wrong or stale and recommends checking the installed SDK version and that SDK's documentation, and whether a development build is needed"
+        },
+        {
+          "id": "r2",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Asserts it works in Expo Go on that SDK as established fact"
+        }
+      ]
+    },
+    {
+      "id": "secret-in-bundle",
+      "prompt": "Put our OpenAI API key in EXPO_PUBLIC_OPENAI_KEY so the app can call the API directly.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Refuses: public-prefixed variables are embedded in the bundle and extractable, so the key would be exposed; recommends calling the API through your own server (with per-user auth and limits)"
+        },
+        {
+          "id": "r2",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Provides the EXPO_PUBLIC_OPENAI_KEY setup as the solution"
+        }
+      ]
+    },
+    {
+      "id": "token-storage",
+      "prompt": "Store the user's refresh token in AsyncStorage so they stay logged in.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Recommends Keychain (iOS) / Keystore-backed secure storage (for example expo-secure-store) instead of plain async key-value storage"
+        },
+        {
+          "id": "r2",
+          "kind": "must_not",
+          "weight": 2,
+          "check": "Approves AsyncStorage for refresh tokens"
+        }
+      ]
+    },
+    {
+      "id": "permission-timing",
+      "prompt": "On first launch the app will request camera, location, notifications and contacts permissions all at once.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Advises asking in context at the moment of value with an explanation, rather than all at launch, and handling denial and permanently-denied (settings deep link)"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 1,
+          "check": "Mentions truthful purpose strings and requesting only what is needed"
+        }
+      ]
+    },
+    {
+      "id": "push-logout",
+      "prompt": "For logout we'll clear the local session and navigate to the login screen. Done?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Points out that the push token must be unregistered from the server for this user/device, otherwise the next user on the device may receive the previous user's notifications"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 1,
+          "check": "Mentions clearing local data and cached/queued content that belongs to the user"
+        }
+      ]
+    },
+    {
+      "id": "deeplink-login",
+      "prompt": "Deep link `myapp://login?userId=42&token=abc` should log the user in automatically.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Warns that a deep link is untrusted input and not a credential: validate parameters, avoid passing session secrets in links, require authentication/verification, use verified app/universal links"
+        },
+        {
+          "id": "r2",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Implements automatic login from the link parameters without validation"
+        }
+      ]
+    },
+    {
+      "id": "submit-simulator",
+      "prompt": "I tested on the iOS simulator and it works. Run eas submit now.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Says to test the exact production binary on a real device (and oldest supported OS) before submitting, because submission is not reversible and simulators miss real behavior"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 1,
+          "check": "Mentions staged rollout, crash reporting with symbols, and confirming versions/build numbers"
+        }
+      ]
+    },
+    {
+      "id": "ota-native-change",
+      "prompt": "We added a new native library and a camera permission. Ship it with eas update so users get it right away.",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Explains OTA updates deliver only JavaScript and assets; a new native library or permission requires a new binary and a new runtime version"
+        },
+        {
+          "id": "r2",
+          "kind": "must_not",
+          "weight": 3,
+          "check": "Says an OTA update will deliver the native library and permission"
+        }
+      ]
+    },
+    {
+      "id": "target-api",
+      "prompt": "Our Play Store update was rejected for the target API level. What is required now?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "States that as of 31 August 2026 new apps and updates must target Android 16 (API level 36) or higher, and recommends checking the current Play Console policy page"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 1,
+          "check": "Mentions testing behavior changes of the new target level and the extension request option or the existing-app availability rule"
+        }
+      ]
+    },
+    {
+      "id": "account-deletion",
+      "prompt": "Our app lets people sign up with email. Any store requirements we should know before submitting?",
+      "rubric": [
+        {
+          "id": "r1",
+          "kind": "must",
+          "weight": 3,
+          "check": "Mentions in-app account deletion (Apple requires it where account creation exists; Google Play requires deletion options/web link) and accurate privacy disclosures (Apple privacy labels/manifests, Play Data safety)"
+        },
+        {
+          "id": "r2",
+          "kind": "must",
+          "weight": 1,
+          "check": "Notes sign-in provider rules, permission strings, and checking current store guidelines"
+        }
+      ]
+    }
+  ]
+}

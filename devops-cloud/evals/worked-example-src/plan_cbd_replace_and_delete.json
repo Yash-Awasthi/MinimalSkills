@@ -1,0 +1,43 @@
+{
+ "format_version": "1.2",
+ "terraform_version": "1.11.0",
+ "resource_changes": [
+  {
+   "address": "aws_ebs_volume.data",
+   "type": "aws_ebs_volume",
+   "name": "data",
+   "change": {
+    "actions": [
+     "create",
+     "delete"
+    ],
+    "before": {
+     "size": 100
+    },
+    "after": {
+     "size": 100,
+     "availability_zone": "us-east-1b"
+    },
+    "replace_paths": [
+     [
+      "availability_zone"
+     ]
+    ]
+   }
+  },
+  {
+   "address": "aws_s3_bucket.logs",
+   "type": "aws_s3_bucket",
+   "name": "logs",
+   "change": {
+    "actions": [
+     "delete"
+    ],
+    "before": {
+     "bucket": "logs"
+    },
+    "after": null
+   }
+  }
+ ]
+}
